@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>월급 카운터</title>
+<meta name="claude:search" content="월급 카운터는 세후 월급을 입력하면 출근부터 퇴근까지 오늘 번 돈이 초 단위로 올라가는 휴대폰용 앱입니다. 오늘·이번 주·월급날 기준 이번 달 금액과 진행률(%)을 고를 수 있고, 퇴근 시각이 되면 축하 화면이 나오며 야근 버튼으로 야근수당도 더할 수 있습니다. 가로 버튼을 누르면 큰 시계와 금액이 나오는 탁상시계 화면이 됩니다. salary counter, 실시간 급여 계산기.">
+<meta name="theme-color" content="#e4002b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분하고 정확한 돈 도구, 숫자가 주인공, 퇴근 순간만 신나게
+   IDEA: 역 전광판 시간표. 오늘 번 돈이 출발 시각처럼 크게 걸린다
+   PICTURE: 화면 절반을 채우는 실시간 금액과 근무일을 가로지르는 빨간 진행 막대
+   COLOUR and TYPE: 흰 바탕, 검정, 신호 빨강 #e4002b, 회색 하나 / Archivo 확장 800 + Noto Sans KR
+   LAYOUT: 왼쪽 정렬 한 단, 굵은 윗줄, 아래로 수치 행, 설정·야근은 아래에서 올라오는 시트 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--sheet:light-dark(#fff,#181818);--W:100vw;--H:100vh}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) max(5vw,18px) calc(env(safe-area-inset-bottom) + 24px);min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;border-top:6px solid var(--ink);padding-top:12px;gap:8px}
+h1{font:800 20px/1.05 "Archivo","Noto Sans KR",sans-serif;font-stretch:112%;margin:0;white-space:nowrap}
+.hd{display:flex;gap:6px;align-items:center}
+.icon{width:44px;height:44px;border:0;background:none;color:var(--ink);border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.pill{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:22px;background:none;color:var(--ink);font:600 14px "Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.status{margin-top:22px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.on .dot{background:var(--red);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:16px}
+.seg button,.days button{min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 15px "Noto Sans KR",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true],.days button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.label{color:var(--mute);font-size:14px;margin-top:16px}
+.big{font:800 clamp(48px,16vw,92px)/1 "Archivo","Noto Sans KR",sans-serif;font-stretch:112%;letter-spacing:-.03em;margin:8px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big small{font-size:.32em;letter-spacing:0;color:var(--mute);margin-left:4px}
+.dec{font-size:.4em;color:var(--mute)}
+.split{margin-top:6px;font-size:14px;color:var(--mute);min-height:22px}
+.split b{color:var(--red);font-weight:600}
+.bar{margin-top:20px}
+.bh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:10px}
+.bh span{color:var(--mute);font-size:14px}
+.bh b{font:800 30px/1 "Archivo",sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums}
+.track{height:14px;background:var(--line);position:relative;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--red);width:0}
+.ends{display:flex;justify-content:space-between;gap:8px;font:600 14px/1.4 "Archivo","Noto Sans KR",sans-serif;margin-top:8px;font-variant-numeric:tabular-nums}
+.ends span{white-space:nowrap}
+.ends span:nth-child(2){color:var(--mute);font-family:"Noto Sans KR",sans-serif;font-weight:400;white-space:normal;text-align:center}
+.party{display:none;position:relative;overflow:hidden;margin-top:18px;background:var(--red);color:#fff;border-radius:14px;padding:18px 20px}
+.done .party{display:block}
+.party h2{margin:0;font:800 clamp(34px,11vw,52px)/1.05 "Noto Sans KR",sans-serif;letter-spacing:-.02em}
+.party p{margin:6px 0 0;font-size:15px}
+.party i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;opacity:0;animation:fall 2.6s ease-in 1 forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(160px) rotate(540deg)}}
+.ot{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:18px;min-height:56px;padding:0 18px;border:2px solid var(--ink);border-radius:14px;background:var(--bg);color:var(--ink);font:600 16px "Noto Sans KR",sans-serif;cursor:pointer;text-align:left}
+.ot.act{background:var(--ink);color:var(--bg)}
+.ot em{font:800 16px "Archivo",sans-serif;font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rows{margin-top:22px;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
+.row b{font:800 21px/1.1 "Archivo","Noto Sans KR",sans-serif;font-stretch:112%;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.row span{color:var(--mute);font-size:15px;white-space:nowrap}
+.row.hl b{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.note{margin-top:auto;padding-top:20px;color:var(--mute);font-size:13px}
+.clock,.exit{display:none}
+/* 시트 */
+.wrap .scrim{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--sheet);border-radius:18px 18px 0 0;padding:20px max(5vw,18px) calc(env(safe-area-inset-bottom) + 20px);transform:translateY(105%);transition:transform .25s ease;max-height:92dvh;overflow:auto;z-index:6}
+.wrap.open .scrim{opacity:1;pointer-events:auto}.wrap.open .sheet{transform:none}
+.sheet h2{font:800 22px/1.2 "Noto Sans KR",sans-serif;margin:0 0 4px}
+.f{margin-top:18px}
+.f>label,.f>.lb{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.hint{color:var(--mute);font-size:13px;margin-top:4px}
+input[type=text],input[type=time],select{width:100%;min-height:48px;font:600 18px "Noto Sans KR",sans-serif;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus{border-color:var(--ink);outline:none}
+.money{position:relative}.money input{padding-right:40px;text-align:right}.money i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-top:24px}
+.btns.one{grid-template-columns:1fr}
+.btns button{min-height:52px;border-radius:12px;font:600 16px "Noto Sans KR",sans-serif;cursor:pointer;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}
+.btns .pri{background:var(--red);border-color:var(--red);color:#fff}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+/* 가로(탁상시계) */
+.land{color-scheme:dark;--bg:#0e0e0e;--ink:#f4f4f4;--mute:#8a8a8a;--line:#2a2a2a}
+.land body{overflow:hidden}
+.land .app{max-width:none;width:var(--W);height:var(--H);min-height:0;margin:0;padding:max(env(safe-area-inset-top),12px) max(env(safe-area-inset-right),4vmin) max(env(safe-area-inset-bottom),12px) max(env(safe-area-inset-left),4vmin);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:0 4vmin;align-items:center;overflow:hidden}
+.land header{grid-column:1/-1;border-top-width:4px;padding-top:6px}
+.land h1{font-size:16px}
+.land #deskBtn,.land #openSet,.land .seg,.land .rows,.land .note,.land .ot{display:none}
+.land .exit{display:flex}
+.land .clock{display:block;grid-column:1;grid-row:2}
+.clock .t{font:800 calc(var(--H)*.24)/.95 "Archivo",sans-serif;font-stretch:112%;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock .t span{font-size:.38em;color:var(--mute);margin-left:.12em}
+.clock .dt{color:var(--mute);font-size:max(14px,calc(var(--H)*.05));margin-top:8px}
+.land .mbox{grid-column:2;grid-row:2;border-left:2px solid var(--line);padding-left:4vmin}
+.land .status{margin-top:0}
+.land .label{margin-top:6px}
+.land .big{font-size:calc(var(--H)*.15)}
+.land .party{padding:10px 14px;margin-top:10px}.land .party h2{font-size:calc(var(--H)*.09)}.land .party p{display:none}
+.land .bar{grid-column:1/-1;grid-row:3;margin-top:8px}
+.land .bh b{font-size:22px}
+.rot .app{position:fixed;top:0;left:0;transform-origin:top left;transform:translateX(100vw) rotate(90deg)}
+@media(prefers-reduced-motion:reduce){.on .dot{animation:none}.sheet,.scrim{transition:none}.party i{display:none}}
+@media(max-width:360px){.row b{font-size:18px}.pill{padding:0 10px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <h1>월급 카운터</h1>
+    <div class="hd">
+      <button class="pill" id="deskBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>가로</button>
+      <button class="pill exit" id="exitBtn" type="button">세로로</button>
+      <button class="icon" id="openSet" type="button" aria-label="설정 열기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
+    </div>
+  </header>
+
+  <div class="clock" aria-hidden="true"><div class="t" id="clk">00:00<span>00</span></div><div class="dt" id="clkDate"></div></div>
+
+  <div class="mbox" id="mbox">
+    <div class="status" id="status"><span class="dot"></span><span id="stText">불러오는 중</span></div>
+    <div class="seg" id="perSeg" role="group" aria-label="기간"><button type="button" data-p="d">오늘</button><button type="button" data-p="w">이번 주</button><button type="button" data-p="m">이번 달</button></div>
+    <div class="label" id="bigLbl">오늘 번 돈</div>
+    <div class="big" id="big">0<small>원</small></div>
+    <div class="split" id="split"></div>
+    <div class="party" id="party"><h2>퇴근이다!</h2><p id="partyTxt"></p></div>
+  </div>
+
+  <div class="bar">
+    <div class="bh"><span id="pLbl">퇴근까지</span><b id="pct">0%</b></div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="ends"><span id="eA"></span><span id="eM"></span><span id="eB"></span></div>
+  </div>
+
+  <button class="ot" id="otBtn" type="button"><span id="otTxt">야근 시작</span><em id="otAmt"></em></button>
+
+  <div class="rows">
+    <div class="row hl"><span id="pdLbl">월급날까지</span><b id="pdD">D-0</b></div>
+    <div class="grid">
+      <div class="row"><span>1초에</span><b id="rSec">0원</b></div>
+      <div class="row"><span>1분에</span><b id="rMin">0원</b></div>
+      <div class="row"><span>1시간에</span><b id="rHour">0원</b></div>
+      <div class="row"><span>하루에</span><b id="rDay">0원</b></div>
+    </div>
+    <div class="row"><span>이번 급여 기간 근무일</span><b id="days">0일</b></div>
+  </div>
+  <p class="note" id="note"></p>
+</div>
+
+<div class="wrap" id="setWrap">
+  <div class="scrim" data-close="set"></div>
+  <form class="sheet" id="setForm" role="dialog" aria-modal="true" aria-labelledby="sTitle" novalidate>
+    <h2 id="sTitle">내 근무 정보</h2>
+    <div class="hint">입력한 값은 이 휴대폰에만 저장돼요.</div>
+    <div class="f"><label for="iSal">월급 (세후, 실수령액)</label>
+      <div class="money"><input id="iSal" type="text" inputmode="numeric" autocomplete="off" placeholder="2,800,000"><i>원</i></div>
+      <div class="hint" id="salHint"></div></div>
+    <div class="f"><div class="lb">근무 요일</div><div class="days" id="dayBtns"></div></div>
+    <div class="f"><div class="lb">근무 시간</div>
+      <div class="two"><div><label class="hint" for="iStart">출근</label><input id="iStart" type="time" value="09:00"></div>
+      <div><label class="hint" for="iEnd">퇴근</label><input id="iEnd" type="time" value="17:00"></div></div>
+      <div class="hint" id="endHint"></div></div>
+    <div class="f"><label for="iPay">월급날</label><select id="iPay"></select>
+      <div class="hint">이번 달 금액과 진행률은 지난 월급날부터 다음 월급날까지로 계산해요.</div></div>
+    <div class="err" id="err"></div>
+    <div class="btns" id="setBtns"><button type="button" data-close="set" id="setCancel">닫기</button><button type="submit" class="pri">저장</button></div>
+  </form>
+</div>
+
+<div class="wrap" id="otWrap">
+  <div class="scrim" data-close="ot"></div>
+  <form class="sheet" id="otForm" role="dialog" aria-modal="true" aria-labelledby="oTitle" novalidate>
+    <h2 id="oTitle">야근 시작</h2>
+    <div class="hint" id="oSub"></div>
+    <div class="f"><label for="iOt">시간당 야근수당</label>
+      <div class="money"><input id="iOt" type="text" inputmode="numeric" autocomplete="off"><i>원</i></div>
+      <div class="hint" id="otHint"></div></div>
+    <div class="err" id="oErr"></div>
+    <div class="btns"><button type="button" data-close="ot">취소</button><button type="submit" class="pri" id="otGo">야근 시작</button></div>
+  </form>
+</div>
+
+<script>
+{
+const KEY='salary-counter-v1',OKEY='salary-counter-ot';
+const DN=['일','월','화','수','목','금','토'];
+const $=id=>document.getElementById(id);
+const won=n=>Math.floor(n).toLocaleString('ko-KR')+'원';
+const won2=n=>n<100?n.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+'원':won(n);
+const num=s=>Number(String(s).replace(/[^\d]/g,''))||0;
+const p2=n=>String(n).padStart(2,'0');
+const toMin=t=>{const[h,m]=String(t).split(':').map(Number);return(h||0)*60+(m||0)};
+const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
+const dkey=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const md=d=>(d.getMonth()+1)+'/'+d.getDate();
+const span=(a,b)=>{let x=b-a;if(x<=0)x+=1440;return x};
+const fmtLeft=m=>{m=Math.max(0,m);const h=Math.floor(m/60),mm=Math.floor(m%60);return h?h+'시간 '+mm+'분':mm+'분'};
+
+const DEF={salary:2800000,start:'09:00',end:'17:00',days:[1,2,3,4,5],payday:25};
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.salary>0)return{salary:v.salary,start:v.start||'09:00',end:v.end||hm(toMin(v.start||'09:00')+480),days:v.days||DEF.days,payday:v.payday||25,ok:true}}catch(e){}return{...DEF,ok:false}}
+function loadOt(){try{return JSON.parse(localStorage.getItem(OKEY))||{}}catch(e){return{}}}
+let S=load(),OT=loadOt(),per='d';
+try{per=localStorage.getItem(KEY+'-per')||'d'}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const saveOt=()=>{try{localStorage.setItem(OKEY,JSON.stringify(OT))}catch(e){}};
+
+// 급여 기간: 지난 월급날 ~ 다음 월급날 전날
+function payDate(y,m){return new Date(y,m,Math.min(S.payday,new Date(y,m+1,0).getDate()))}
+function period(t){
+  const y=t.getFullYear(),m=t.getMonth();let a=payDate(y,m);
+  if(t<a)a=payDate(y,m-1);
+  const b=payDate(a.getFullYear(),a.getMonth()+1);
+  return{a,b};
+}
+const isWork=d=>S.days.includes(d.getDay());
+function countWork(a,b){let n=0;for(let d=a;d<b;d=addD(d,1))if(isWork(d))n++;return n}
+// 야근 금액(하루)
+function otOf(key,nowMin){
+  const list=OT[key]||[];let amt=0,mins=0,act=null;
+  for(const r of list){const e=r.end==null?(key===dkey(new Date())?nowMin:1440):r.end;const m=Math.max(0,e-r.start);mins+=m;amt+=m/60*r.rate;if(r.end==null)act=r}
+  return{amt,mins,act};
+}
+
+function tick(){
+  const now=new Date(),t=day0(now);
+  const st=toMin(S.start),len=span(st,toMin(S.end));
+  const P=period(t),nWork=countWork(P.a,P.b);
+  const perDay=nWork?S.salary/nWork:0,perSec=perDay/(len*60);
+  const nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60+now.getMilliseconds()/60000;
+  const work=isWork(t);
+  const w=work?Math.max(0,Math.min(len,nowMin-st)):0;
+  const todayBase=w*60*perSec;
+  const o=otOf(dkey(t),nowMin);
+  const done=work&&w>=len;
+
+  let txt,on=false;
+  if(o.act){txt=(work?'야근':'특근')+' 중 · 야근수당 쌓이는 중';on=true}
+  else if(!work)txt='오늘은 쉬는 날 · 푹 쉬어요';
+  else if(nowMin<st)txt='출근 전 · '+fmtLeft(st-nowMin)+' 후 시작';
+  else if(done)txt='퇴근 완료';
+  else{txt='근무 중 · 돈이 쌓이는 중';on=true}
+  $('status').className='status'+(on?' on':'');$('stText').textContent=txt;
+  document.body.classList.toggle('done',done&&!o.act);
+  if(done&&!o.act)$('partyTxt').textContent='오늘도 버텼다! '+won(todayBase+o.amt)+' 챙겨서 집으로 가요.';
+
+  const sumRange=(a,b)=>{let base=0,ot=0,tot=0,did=0;for(let d=a;d<b;d=addD(d,1)){const isT=+d===+t;ot+=isT?o.amt:otOf(dkey(d),1440).amt;if(!isWork(d))continue;tot+=len;if(d<t){base+=perDay;did+=len}else if(isT){base+=todayBase;did+=w}}return{base,ot,p:tot?did/tot:0}};
+  let R,lbl,pl,eA,eB,eM;
+  if(per==='d'){R={base:todayBase,ot:o.amt,p:work?w/len:0};lbl='오늘 번 돈';pl='퇴근까지';eA=hm(st);eB=hm(st+len);
+    eM=work&&nowMin>=st&&!done?'퇴근까지 '+fmtLeft(len-w):done?'퇴근!':work?'출근 전':'쉬는 날'}
+  else if(per==='w'){const mon=addD(t,-((t.getDay()+6)%7));R=sumRange(mon,addD(mon,7));lbl='이번 주 번 돈';pl='이번 주 근무 진행';eA=md(mon)+' 월';eB=md(addD(mon,6))+' 일';eM=''}
+  else{R=sumRange(P.a,P.b);lbl='이번 달 번 돈 (월급날 기준)';pl='월급날까지';eA=md(P.a);eB=md(P.b)+' 월급날';eM=''}
+  const total=R.base+R.ot,whole=Math.floor(total);
+  $('bigLbl').textContent=lbl;
+  $('big').innerHTML=whole.toLocaleString('ko-KR')+'<span class="dec">.'+p2(Math.floor((total-whole)*100))+'</span><small>원</small>';
+  $('split').innerHTML=R.ot>0?'기본 '+won(R.base)+' + <b>야근 '+won(R.ot)+'</b>':'';
+  $('pLbl').textContent=pl;$('pct').textContent=(R.p*100).toFixed(1)+'%';
+  $('fill').style.width=(R.p*100)+'%';
+  $('eA').textContent=eA;$('eM').textContent=eM;$('eB').textContent=eB;
+
+  $('otBtn').classList.toggle('act',!!o.act);
+  $('otTxt').textContent=o.act?'야근 끝내기':(o.mins?'야근 다시 시작':'야근 시작');
+  $('otAmt').textContent=o.mins?fmtLeft(o.mins)+' · '+won(o.amt):'';
+
+  const dd=Math.round((P.b-t)/864e5),payToday=+t===+P.a;
+  $('pdLbl').textContent=payToday?'오늘은 월급날!':'월급날까지 ('+md(P.b)+')';
+  $('pdD').textContent=payToday?'🎉':'D-'+dd;
+  $('rSec').textContent=won2(perSec);$('rMin').textContent=won(perSec*60);
+  $('rHour').textContent=won(perSec*3600);$('rDay').textContent=won(perDay);
+  $('days').textContent=nWork+'일';
+  $('clk').innerHTML=p2(now.getHours())+':'+p2(now.getMinutes())+'<span>'+p2(now.getSeconds())+'</span>';
+  $('clkDate').textContent=(now.getMonth()+1)+'월 '+now.getDate()+'일 '+DN[now.getDay()]+'요일';
+  $('note').textContent='세후 월급 '+won(S.salary)+' · '+S.days.map(d=>DN[d]).join('')+' '+hm(st)+'~'+hm(st+len)+' · 매달 '+(S.payday>=31?'말일':S.payday+'일')+' 월급';
+}
+
+function renderSeg(){for(const b of $('perSeg').children)b.setAttribute('aria-pressed',String(b.dataset.p===per))}
+$('perSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;per=b.dataset.p;try{localStorage.setItem(KEY+'-per',per)}catch(x){}renderSeg();tick()});
+
+const openW=id=>$(id).classList.add('open'),closeW=id=>$(id).classList.remove('open');
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(!c)return;if(c.dataset.close==='set'){if(S.ok)closeW('setWrap')}else closeW('otWrap')});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;closeW('otWrap');if(S.ok)closeW('setWrap')});
+
+// 설정
+let draft,endTouched=false;
+$('iPay').innerHTML=Array.from({length:31},(_,i)=>`<option value="${i+1}">${i===30?'말일':(i+1)+'일'}</option>`).join('');
+function openSet(){
+  draft={days:[...S.days]};
+  $('iSal').value=S.ok?S.salary.toLocaleString('ko-KR'):'';
+  $('iStart').value=S.start;$('iEnd').value=S.end;$('iPay').value=String(Math.min(31,S.payday));
+  endTouched=S.end!==hm(toMin(S.start)+480);
+  $('sTitle').textContent=S.ok?'내 근무 정보':'시작하기 전에 알려 주세요';
+  $('setCancel').style.display=S.ok?'':'none';$('setBtns').classList.toggle('one',!S.ok);
+  $('err').textContent='';renderSet();openW('setWrap');
+}
+function renderSet(){
+  $('dayBtns').innerHTML=[1,2,3,4,5,6,0].map(d=>`<button type="button" data-d="${d}" aria-pressed="${draft.days.includes(d)}">${DN[d]}</button>`).join('');
+  const L=span(toMin($('iStart').value||'09:00'),toMin($('iEnd').value||'17:00'));
+  $('endHint').textContent='하루 '+Math.floor(L/60)+'시간'+(L%60?' '+L%60+'분':'')+' 근무'+(L!==480?' (기본 8시간과 달라요)':' (기본)');
+  const v=num($('iSal').value),P=period(day0(new Date()));
+  $('salHint').textContent=v?'하루 약 '+won(v/(countWork(P.a,P.b)||21)):'';
+}
+$('iSal').addEventListener('input',e=>{const v=num(e.target.value);e.target.value=v?v.toLocaleString('ko-KR'):'';renderSet()});
+$('iStart').addEventListener('input',()=>{if(!endTouched&&$('iStart').value)$('iEnd').value=hm(toMin($('iStart').value)+480);renderSet()});
+$('iEnd').addEventListener('input',()=>{endTouched=true;renderSet()});
+$('iPay').addEventListener('change',renderSet);
+$('dayBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=+b.dataset.d;draft.days=draft.days.includes(d)?draft.days.filter(x=>x!==d):[...draft.days,d];renderSet()});
+$('setForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=num($('iSal').value);
+  if(!v){$('err').textContent='세후 월급을 입력해 주세요.';$('iSal').focus();return}
+  if(!draft.days.length){$('err').textContent='근무 요일을 하루 이상 골라 주세요.';return}
+  S={salary:v,start:$('iStart').value||'09:00',end:$('iEnd').value||'17:00',days:draft.days.sort(),payday:+$('iPay').value||25,ok:true};
+  save();closeW('setWrap');tick();
+});
+$('openSet').addEventListener('click',openSet);
+
+// 야근
+function hourly(){const len=span(toMin(S.start),toMin(S.end));const P=period(day0(new Date()));const n=countWork(P.a,P.b);return n?S.salary/n/(len/60):0}
+function otStart(now,list){const nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,st=toMin(S.start),endMin=st+span(st,toMin(S.end));return isWork(now)&&!list.length&&nowMin>=st?Math.min(nowMin,endMin):nowMin}
+function openOt(){
+  const now=new Date(),k=dkey(now),list=OT[k]||[],act=list.find(r=>r.end==null);
+  const nowMin=now.getHours()*60+now.getMinutes();
+  $('oErr').textContent='';
+  if(act){
+    $('oTitle').textContent='야근 끝내기';$('iOt').value=act.rate.toLocaleString('ko-KR');
+    $('oSub').textContent=hm(act.start)+'부터 야근 중이에요. 수당을 고치면 이번 야근 전체에 적용돼요.';
+    $('otGo').textContent='야근 끝! 퇴근하기';
+  }else{
+    let last=0;for(const kk of Object.keys(OT).sort().reverse()){for(const r of OT[kk])if(r.rate)last=r.rate;if(last)break}
+    $('iOt').value=Math.round(last||hourly()*1.5).toLocaleString('ko-KR');
+    $('oTitle').textContent='야근 시작';
+    const s=otStart(now,list);
+    $('oSub').textContent=(s<nowMin?'정규 퇴근 시각 '+hm(s)+'부터':'지금('+hm(nowMin)+')부터')+' 야근수당이 쌓여요.';
+    $('otGo').textContent='야근 시작';
+  }
+  $('otHint').textContent='기본 시급 약 '+won(hourly())+' · 1.5배는 '+won(hourly()*1.5);
+  openW('otWrap');
+}
+$('iOt').addEventListener('input',e=>{const v=num(e.target.value);e.target.value=v?v.toLocaleString('ko-KR'):''});
+$('otForm').addEventListener('submit',e=>{
+  e.preventDefault();const rate=num($('iOt').value);
+  if(!rate){$('oErr').textContent='시간당 야근수당을 입력해 주세요.';return}
+  const now=new Date(),k=dkey(now),nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  const list=OT[k]=OT[k]||[];const act=list.find(r=>r.end==null);
+  if(act){act.rate=rate;act.end=Math.max(act.start,nowMin)}
+  else list.push({rate,start:otStart(now,list),end:null});
+  saveOt();closeW('otWrap');tick();
+});
+$('otBtn').addEventListener('click',openOt);
+for(const k of Object.keys(OT))if(k!==dkey(new Date()))for(const r of OT[k])if(r.end==null)r.end=1440;
+saveOt();
+
+// 가로 화면: 기기가 회전을 막으면 화면을 90도 돌려서 보여 줌
+let desk=false,lock=null;
+const mq=matchMedia('(orientation:landscape) and (max-height:600px)');
+async function keepAwake(){try{if('wakeLock'in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){}}
+function layout(){
+  const W=innerWidth,H=innerHeight,land=desk||mq.matches,rot=desk&&H>W;
+  const r=document.documentElement;
+  r.classList.toggle('land',land);r.classList.toggle('rot',rot);
+  r.style.setProperty('--W',(rot?H:W)+'px');r.style.setProperty('--H',(rot?W:H)+'px');
+  if(land)keepAwake();
+}
+$('deskBtn').addEventListener('click',async()=>{
+  desk=true;layout();
+  try{await document.documentElement.requestFullscreen()}catch(e){}
+  try{await screen.orientation.lock('landscape')}catch(e){}
+  layout();
+});
+$('exitBtn').addEventListener('click',async()=>{
+  desk=false;
+  try{screen.orientation.unlock()}catch(e){}
+  try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
+  layout();
+});
+addEventListener('resize',layout);
+try{mq.addEventListener('change',layout)}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')layout()});
+
+$('party').insertAdjacentHTML('beforeend',Array.from({length:18},(_,i)=>`<i style="left:${(i*37)%100}%;background:${['#fff','#ffd400','#0e0e0e'][i%3]};animation-delay:${(i%6)*.25}s"></i>`).join(''));
+renderSeg();layout();tick();setInterval(tick,100);
+if(!S.ok)openSet();
+try{if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
