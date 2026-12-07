@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>월급 카운터</title>
-<meta name="claude:search" content="월급 카운터는 세후 월급을 입력하면 출근부터 퇴근까지 오늘 번 돈이 초 단위로 올라가는 휴대폰용 앱입니다. 오늘·이번 주·월급날 기준 이번 달 금액과 진행률(%)을 고를 수 있고, 퇴근 시각이 되면 축하 화면이 나오며 야근 버튼으로 야근수당도 더할 수 있습니다. 2~3등신 도트 캐릭터 미니미가 근무 상태에 따라 책상에서 일하거나 퇴근 후 운동·게임·독서를 하고, 머리·옷·행동을 골라 꾸밀 수 있습니다. 오늘 번 돈은 ₩ 000,000 형식으로 보입니다. 가로 버튼을 누르면 큰 시계와 금액이 나오는 탁상시계 화면이 됩니다. salary counter, 실시간 급여 계산기.">
+<meta name="claude:search" content="월급 카운터는 세후 월급을 입력하면 출근부터 퇴근까지 오늘 번 돈이 초 단위로 올라가는 휴대폰용 앱입니다. 오늘·이번 주·월급날 기준 이번 달 금액과 진행률(%)을 고를 수 있고, 퇴근 시각이 되면 축하 화면이 나오며 야근 버튼으로 야근수당도 더할 수 있습니다. 쿼터뷰 도트 방 안에서 2~3등신 캐릭터 미니미가 근무 상태에 따라 사무실 책상에서 일하거나 퇴근 후 집에서 게임·독서·운동을 하고, 옷장에서 옷을 고르고 자세와 방 가구를 꾸밀 수 있습니다. 오늘 번 돈은 ₩ 000,000 형식으로 보입니다. 가로 버튼을 누르면 큰 시계와 금액이 나오는 탁상시계 화면이 됩니다. salary counter, 실시간 급여 계산기.">
 <meta name="theme-color" content="#e4002b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -68,7 +68,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .note{margin-top:auto;padding-top:20px;color:var(--mute);font-size:13px}
 .clock,.exit{display:none}
 .left{display:contents}
-.scene{display:block;width:100%;aspect-ratio:2/1;image-rendering:pixelated;margin-top:16px;border-radius:8px;border:2px solid var(--ink)}
+.scene{display:block;width:100%;aspect-ratio:160/112;image-rendering:pixelated;margin-top:8px;cursor:pointer}
+.tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+.tab{margin-top:14px}
+.closet{background:#8a5a3a;border-radius:12px;padding:8px;box-shadow:inset 0 0 0 3px #6b4428}
+.cats{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+.cats button{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:#6b4428;color:#f6e7cf;font:600 14px "Noto Sans KR",sans-serif;cursor:pointer}
+.cats button[aria-pressed=true]{background:#f6e7cf;color:#4a2e1a}
+.hang{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;background:#f6ead8;border-radius:6px;padding:18px 8px 10px;background-image:linear-gradient(#b0b0b0,#b0b0b0);background-size:calc(100% - 16px) 3px;background-position:8px 8px;background-repeat:no-repeat}
+.hanger{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 8px;border:2px solid transparent;border-radius:10px;background:#fffaf2;color:#3b2a2a;font:600 12px/1.3 "Noto Sans KR",sans-serif;cursor:pointer;min-height:44px}
+.hanger canvas{width:56px;height:56px;image-rendering:pixelated}
+.hanger[aria-pressed=true]{border-color:var(--red);background:#fff}
+.poses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 18px}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 13px "Noto Sans KR",sans-serif;cursor:pointer}
+.pcard canvas,.pcard .auto{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:6px}
+.pcard .auto{display:grid;place-items:center;background:#fff4e6;color:#c9a57a;font:800 32px "Archivo",sans-serif}
+.pcard[aria-pressed=true]{border-color:var(--red);color:var(--red)}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
 .mrow span{font-size:14px;color:var(--mute)}
 .mrow .pill{min-height:40px;font-size:13px}
@@ -142,7 +157,7 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
 
   <div class="left">
     <div class="clock" aria-hidden="true"><div class="t" id="clk">00:00<span>00</span></div><div class="dt" id="clkDate"></div></div>
-    <canvas class="scene" id="scene" width="96" height="48" role="img" aria-label="미니미 도트 그림"></canvas>
+    <canvas class="scene" id="scene" width="160" height="112" role="img" aria-label="미니미가 있는 방 도트 그림"></canvas>
     <div class="mrow"><span id="mState">미니미</span><button class="pill" id="openMini" type="button">미니미 꾸미기</button></div>
   </div>
 
@@ -200,13 +215,11 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
   <div class="scrim" data-close="mini"></div>
   <form class="sheet" id="miniForm" role="dialog" aria-modal="true" aria-labelledby="mTitle" novalidate>
     <h2 id="mTitle">미니미 꾸미기</h2>
-    <canvas class="scene" id="mPrev" width="96" height="48" role="img" aria-label="미니미 미리보기"></canvas>
-    <div class="seg pseg" id="pvSeg"><button type="button" data-v="work">근무 중 모습</button><button type="button" data-v="after">퇴근 후 모습</button></div>
-    <div class="f"><div class="lb">머리 모양</div><div class="chips" data-g="style"></div></div>
-    <div class="f"><div class="lb">머리 색</div><div class="chips" data-g="hair"></div></div>
-    <div class="f"><div class="lb">옷</div><div class="chips" data-g="outfit"></div></div>
-    <div class="f"><div class="lb">근무 중 행동</div><div class="chips" data-g="work"></div></div>
-    <div class="f"><div class="lb">퇴근 후 행동</div><div class="chips" data-g="after"></div></div>
+    <canvas class="scene" id="mPrev" width="160" height="112" role="img" aria-label="미니미 미리보기"></canvas>
+    <div class="seg tabs" id="mTabs"><button type="button" data-t="closet">옷장</button><button type="button" data-t="pose">자세</button><button type="button" data-t="room">방 꾸미기</button></div>
+    <div class="tab" id="t-closet"><div class="closet"><div class="cats" id="cCats"></div><div class="hang" id="cItems"></div></div></div>
+    <div class="tab" id="t-pose" hidden><div class="lb">근무 중 자세</div><div class="poses" id="pWork"></div><div class="lb">퇴근 후 자세</div><div class="poses" id="pAfter"></div></div>
+    <div class="tab" id="t-room" hidden><div id="rOpts"></div></div>
     <div class="btns"><button type="button" data-close="mini">닫기</button><button type="submit" class="pri">저장</button></div>
   </form>
 </div>
@@ -243,94 +256,176 @@ const md=d=>(d.getMonth()+1)+'/'+d.getDate();
 const span=(a,b)=>{let x=b-a;if(x<=0)x+=1440;return x};
 const fmtLeft=m=>{m=Math.max(0,m);const h=Math.floor(m/60),mm=Math.floor(m%60);return h?h+'시간 '+mm+'분':mm+'분'};
 
-// 미니미 도트 그래픽 (96x48 픽셀)
+// ===== 미니미 쿼터뷰 도트 (160x112) =====
 const cv=$('scene');let g=cv.getContext('2d');
-const O='#3b2a2a',SKN='#ffdcc2',CHK='#ff9e9e',EYE='#2b1d1d',MOU='#d9575b',RD='#e4002b',YL='#ffd45c';
-const HAIR={black:['검정','#2b2320'],brown:['갈색','#8a5432'],blond:['금발','#e8b84a'],pink:['분홍','#f39bbd']};
-const STYLE={short:'짧은 머리',long:'긴 머리',bun:'똥머리'};
-const OUTFIT={shirt:['셔츠·넥타이','#ffffff','#e4002b','#33415c'],suit:['정장','#3a4766','#e4002b','#2a3145'],hood:['분홍 후드','#ff9fb2','#ffffff','#5b7fb5'],gym:['빨간 체육복','#e4002b','#ffffff','#e4002b'],knit:['노란 니트','#ffd45c','#f2b632','#7a5a3a']};
-const WORK={type:'타이핑',coffee:'커피 마시기',phone:'전화 받기',doze:'꾸벅꾸벅 졸기'};
-const AFTER={run:'운동하기',game:'게임하기',read:'책 읽기',desk:'빈 책상',auto:'매일 바꾸기'};
-const MDEF={style:'short',hair:'black',outfit:'shirt',work:'type',after:'run'};
-const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
-const box=(x,y,w,h,c)=>{R(x,y,w,h,O);R(x+1,y+1,w-2,h-2,c)};
-const HEAD=["....oooooo....","..oohhhhhhoo..",".ohhhhhhhhhho.","ohhhhhhhhhhhho","ohhssshhhsssho","ohssssssssssho","osssessssessso","osssessssessso","oscsssmmssscso",".osssssssssso.","..oooooooooo.."];
-const BODY=["oaaabbaaao","oaaabbaaao","oaaaaaaaao","oaaaaaaaao",".oppppppo.",".opo..opo.",".okk..kko."];
-function map(rows,x,y,pal){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=pal[r[i]];if(c)R(x+i,y+j,1,1,c)}})}
-function pal(M,closed){const o=OUTFIT[M.outfit]||OUTFIT.shirt;return{o:O,h:(HAIR[M.hair]||HAIR.black)[1],s:SKN,c:CHK,e:EYE,m:MOU,a:o[1],b:o[2],p:o[3],k:'#5a3a2a'}}
-function head(x,y,M,closed){const P=pal(M);
-  if(M.style==='long'){R(x,y+4,1,10,O);R(x+13,y+4,1,10,O);R(x+1,y+4,2,10,P.h);R(x+11,y+4,2,10,P.h);R(x+1,y+14,2,1,O);R(x+11,y+14,2,1,O)}
-  map(HEAD,x,y,P);
-  if(closed){R(x+4,y+6,1,1,SKN);R(x+9,y+6,1,1,SKN)}
-  if(M.style==='long'){R(x+1,y+4,2,6,P.h);R(x+11,y+4,2,6,P.h)}
-  if(M.style==='bun'){R(x+5,y-3,4,1,O);R(x+4,y-2,1,2,O);R(x+9,y-2,1,2,O);R(x+5,y-2,4,2,P.h)}}
-function body(x,y,M,legs){const P=pal(M);map(legs?BODY:BODY.slice(0,4),x,y,P)}
-function arm(x,y,M,dx,dy){const P=pal(M);R(x,y,2,3,O);R(x,y,2,2,P.a);R(x+dx,y+dy,2,2,SKN)}
-// 마주 보는 책상 뒤 미니미 (x,y = 머리 왼쪽 위)
-function atDesk(x,y,M,act,f,tired){
-  const b=act==='doze'&&f?1:0,cl=act==='doze';
-  head(x,y+b,M,cl);body(x+2,y+11+b,M,false);
-  const P=pal(M);
-  if(act==='type'){R(x+1,y+13,2,4,P.a);R(x+11,y+13,2,4,P.a);R(x+2,y+17-(f?1:0),2,1,SKN);R(x+10,y+17-(f?0:1),2,1,SKN)}
-  else if(act==='coffee'){R(x+1,y+13,2,4,P.a);R(x+11,y+12,2,3,P.a);const my=f?y+8:y+12;box(x+12,my,4,4,RD);R(x+16,my+1,1,2,O);R(x+11,my+2,2,1,SKN);if(f){R(x+13,my-2,1,1,'#fff');R(x+14,my-3,1,1,'#fff')}}
-  else if(act==='phone'){R(x+1,y+13,2,4,P.a);R(x+12,y+7,2,5,P.a);box(x+13,y+3,3,6,'#555');R(x+12,y+7,2,1,SKN);
-    if(f){box(x+18,y-4,10,6,'#fff');R(x+20,y-2,1,1,O);R(x+22,y-2,1,1,O);R(x+24,y-2,1,1,O)}}
-  else{R(x+1,y+13+b,2,4,P.a);R(x+11,y+13+b,2,4,P.a);R(x+15,y-2,3,1,'#7a7aa8');R(x+17,y-1,1,1,'#7a7aa8');R(x+15,y,3,1,'#7a7aa8');if(f){R(x+19,y-6,2,1,'#7a7aa8');R(x+20,y-5,1,1,'#7a7aa8');R(x+19,y-4,2,1,'#7a7aa8')}}
-  if(tired&&!f)R(x+14,y+3,1,2,'#7fd1ff');
-}
-// 서 있는 미니미
-function standing(x,y,M,act,f){
-  const P=pal(M);
-  if(act==='run'){const b=f?-1:0;head(x,y+b,M);R(x+2,y+3+b,10,1,RD);body(x+2,y+11+b,M,false);
-    R(x+3,y+15+b,8,1,P.p);if(f){box(x+3,y+16,3,3,P.p);R(x+3,y+19,3,1,'#5a3a2a');box(x+8,y+15,3,2,P.p);R(x+9,y+17,3,1,'#5a3a2a')}else{box(x+4,y+16,3,3,P.p);box(x+8,y+16,3,3,P.p);R(x+4,y+19,3,1,'#5a3a2a');R(x+8,y+19,3,1,'#5a3a2a')}
-    R(x,y+12+b+(f?0:1),2,3,P.a);R(x+12,y+12+b+(f?1:0),2,3,P.a);R(x,y+15+b,2,1,SKN);R(x+12,y+15+b,2,1,SKN);if(f)R(x+15,y+2,1,2,'#7fd1ff');return}
-  head(x,y,M,false);body(x+2,y+11,M,true);
-  if(act==='game'){R(x+1,y+12,2,3,P.a);R(x+11,y+12,2,3,P.a);box(x+3,y+13,8,4,'#6b6bb0');R(x+5,y+14,4,2,f?'#9fe8a0':'#ffd45c');R(x+2,y+15,2,1,SKN);R(x+10,y+15,2,1,SKN);if(f){R(x+15,y+1,1,3,O);R(x+16,y+1,2,1,O);R(x+14,y+3,2,1,O)}}
-  else if(act==='read'){R(x+1,y+12,2,3,P.a);R(x+11,y+12,2,3,P.a);box(x+2,y+12,10,6,'#fff');R(x+7,y+12,1,6,O);R(x+3,y+14,3,1,'#bbb');R(x+8,y+14,3,1,'#bbb');R(x+3,y+16,f?3:2,1,'#bbb');R(x+8,y+16,f?2:3,1,'#bbb')}
-  else{R(x,y+12,2,3,P.a);R(x+12,y+12,2,3,P.a);R(x,y+15,2,1,SKN);R(x+12,y+15,2,1,SKN)}
-}
+const SKN='#ffdcc2',CHK='#ff9e9e',EYE='#2b1d1d',MOU='#d9575b',CO='#3b2a2a',RED='#e4002b',YL='#ffd45c';
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const shade=(c,k)=>'#'+hex(c).map(v=>Math.max(0,Math.min(255,Math.round(v*k))).toString(16).padStart(2,'0')).join('');
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+const box=(x,y,w,h,c,o=CO)=>{R(x-1,y-1,w+2,h+2,o);R(x,y,w,h,c)};
+// 투영과 래스터
+const P=(x,y,z)=>[80+x-y,48+(x+y)/2-z];
+function fillPoly(p,c){g.fillStyle=c;const ys=p.map(q=>q[1]),y0=Math.floor(Math.min(...ys)),y1=Math.ceil(Math.max(...ys));
+  for(let y=y0;y<y1;y++){const yc=y+.5,xs=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if((a[1]<=yc&&b[1]>yc)||(b[1]<=yc&&a[1]>yc))xs.push(a[0]+(yc-a[1])/(b[1]-a[1])*(b[0]-a[0]))}
+    xs.sort((m,n)=>m-n);for(let k=0;k+1<xs.length;k+=2){const xa=Math.round(xs[k]),xb=Math.round(xs[k+1]);if(xb>xa)g.fillRect(xa,y,xb-xa,1)}}}
+function line(a,b,c){g.fillStyle=c;let x0=Math.round(a[0]),y0=Math.round(a[1]);const x1=Math.round(b[0]),y1=Math.round(b[1]),dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+  for(let n=0;n<400;n++){g.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+const stroke=(p,c)=>{for(let i=0;i<p.length;i++)line(p[i],p[(i+1)%p.length],c)};
+function iso(x,y,z,w,d,h,c,o){const T=[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],L=[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],Rt=[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)];
+  fillPoly(L,shade(c,.86));fillPoly(Rt,shade(c,.72));fillPoly(T,c);const oc=o||shade(c,.42);stroke(L,oc);stroke(Rt,oc);stroke(T,oc)}
+const wallA=(x0,x1,z0,z1,c,o)=>{const p=[P(x0,0,z0),P(x1,0,z0),P(x1,0,z1),P(x0,0,z1)];fillPoly(p,c);if(o)stroke(p,o)};
+const wallB=(y0,y1,z0,z1,c,o)=>{const p=[P(0,y0,z0),P(0,y1,z0),P(0,y1,z1),P(0,y0,z1)];fillPoly(p,c);if(o)stroke(p,o)};
+const flat=(x,y,w,d,c,o)=>{const p=[P(x,y,0),P(x+w,y,0),P(x+w,y+d,0),P(x,y+d,0)];fillPoly(p,c);if(o)stroke(p,o)};
 function skyOf(h){return h>=6&&h<16?'day':h>=16&&h<19?'eve':'night'}
-function sky(x,y,w,h,k){R(x,y,w,h,k==='day'?'#a9dcff':k==='eve'?'#ffb27a':'#2a2f5e');
-  if(k==='day'){R(x+w-7,y+2,4,4,YL);R(x+3,y+h-5,6,2,'#fff');R(x+4,y+h-6,3,1,'#fff')}else if(k==='eve')R(x+3,y+h-5,5,3,'#ffe08a');else{R(x+w-7,y+2,3,3,'#fff6c8');R(x+w-6,y+2,2,1,'#2a2f5e');R(x+4,y+3,1,1,'#fff');R(x+9,y+7,1,1,'#fff')}}
-function windowAt(x,y,k){box(x,y,22,18,'#fff');sky(x+1,y+1,20,16,k);R(x+10,y+1,2,16,'#fff');R(x-2,y-1,4,20,'#ffb6c8');R(x+20,y-1,4,20,'#ffb6c8');R(x-3,y-2,28,2,O)}
-function office(k){R(0,0,96,40,k==='night'?'#d9d3ee':'#fff1e0');for(let i=3;i<96;i+=6)R(i,0,1,40,k==='night'?'#cfc8e6':'#fbe3c8');
-  R(0,39,96,1,O);R(0,40,96,8,'#e8b98a');for(let i=0;i<96;i+=12)R(i,40,1,8,'#d9a676');R(0,44,96,1,'#d9a676');
-  windowAt(6,6,k);box(76,6,8,8,'#fff');R(79,8,1,3,O);R(80,10,2,1,RD);
-  box(84,28,8,10,'#c98b5a');R(83,20,4,8,'#6cc36a');R(88,17,4,11,'#5aae5a');R(86,15,3,6,'#6cc36a')}
-function chair(x){box(x,17,18,14,'#8fa2ff');R(x+2,19,14,1,'#b3c0ff')}
-function deskPx(){box(26,30,48,3,'#d89a64');box(28,33,44,8,'#c4864f');R(46,36,8,1,'#a86f3e')}
-function laptop(sticker){box(56,22,14,9,'#d7dae3');R(62,25,2,2,sticker?RD:'#ff9fb2')}
-function mug(steam,f){box(30,26,4,4,'#fff');R(34,27,1,2,O);if(steam){R(31,f?23:24,1,2,'#c9c9c9');R(32,f?21:22,1,2,'#c9c9c9')}}
-function lamp(){R(72,18,1,12,O);box(68,15,6,4,'#ffd45c');g.fillStyle='rgba(255,212,0,.22)';g.beginPath();g.moveTo(68,19);g.lineTo(58,30);g.lineTo(78,30);g.fill()}
-function sceneWork(f,k,M,act,ot){office(ot?'night':k);chair(32);atDesk(34,10,M,act,f,ot);deskPx();laptop();if(act!=='coffee')mug(false,f);if(ot)lamp()}
-function sceneBefore(f,k){office(k);chair(32);deskPx();laptop();mug(true,f)}
-function sceneEmpty(f,k){office(k==='day'?'eve':k);chair(32);deskPx();laptop(true);mug(false,f);box(40,24,7,6,YL);R(42,26,1,1,RD);R(44,26,1,1,RD);R(42,27,3,1,RD);R(43,28,1,1,RD)}
-function home(k){R(0,0,96,40,'#e3f0ff');for(let y=4;y<40;y+=8)for(let x=(y/8%2)*4;x<96;x+=8)R(x+2,y,1,1,'#c8defa');
-  R(0,39,96,1,O);R(0,40,96,8,'#f2d3a5');for(let i=0;i<96;i+=12)R(i,40,1,8,'#e3bd86');
-  windowAt(64,6,k);box(6,24,26,10,'#ff9fb2');box(4,20,6,14,'#ff8aa4');box(28,20,6,14,'#ff8aa4');R(10,24,18,2,'#ffc2cf');box(10,14,12,8,'#fff');R(12,16,8,1,'#b3c0ff');R(12,18,5,1,'#ffb6c8');
-  R(30,41,36,5,'#ffcfdc');R(32,42,32,3,'#ffe3ea')}
-function park(k){sky(0,0,96,34,k);
-  for(const x of[6,74]){R(x+6,22,4,12,'#8a5a3a');box(x,8,16,16,'#6cc36a');R(x+3,11,4,3,'#93d98f')}
-  R(0,33,96,1,O);R(0,34,96,14,'#8fd37c');box(0,38,96,6,'#f2c58a');for(let i=0;i<96;i+=8)R(i+3,46,2,1,'#6fb85f')}
-function sceneAfter(f,k,M,act){
-  if(act==='desk')return sceneEmpty(f,k);
-  if(act==='run'){park(k);standing(40,17,M,'run',f);return}
-  home(k);standing(42,19,M,act,f)}
-function afterAct(M,now){let a=M.after||'run';if(a==='auto')a=['run','game','read','desk'][Math.floor(day0(now).getTime()/864e5)%4];return a}
-function paint(ctx,key,now,M,f){g=ctx;const k=skyOf(now.getHours());g.clearRect(0,0,96,48);
-  if(key==='work'||key==='ot')sceneWork(f,k,M,M.work||'type',key==='ot');
-  else if(key==='before')sceneBefore(f,k);
-  else sceneAfter(f,k,M,afterAct(M,now));
+const SKY={day:'#a9dcff',eve:'#ffb27a',night:'#2a2f5e'};
+
+// ===== 옷장 데이터 =====
+const HAIRS={short:'짧은 머리',long:'긴 머리',bun:'똥머리',curly:'뽀글 파마'};
+const HAIRC={black:['검정','#2b2320'],brown:['갈색','#8a5432'],blond:['금발','#e8b84a'],pink:['분홍','#f39bbd'],ash:['애쉬 그레이','#9aa0ab']};
+const TOPS={shirt:['셔츠·넥타이','#ffffff'],suit:['정장 재킷','#3a4766'],hood:['분홍 후드','#ff9fb2'],gym:['빨간 체육복','#e4002b'],knit:['노란 니트','#ffd45c'],stripe:['줄무늬 티','#ffffff']};
+const BOTS={slacks:['남색 슬랙스','#33415c'],jeans:['청바지','#5b7fb5'],skirt:['플리츠 치마','#3a4766'],shorts:['베이지 반바지','#d8b98a'],train:['빨간 트레이닝','#c8102e']};
+const SHOES={brown:['갈색 구두','#6b4428'],white:['흰 운동화','#f4f4f4'],red:['빨간 운동화','#e4002b'],black:['검정 구두','#2a2a2a']};
+const ACCS={none:'없음',glasses:'안경',phones:'헤드폰',ribbon:'리본',cap:'야구모자'};
+const WORKP={type:'타이핑',coffee:'커피 한 잔',phone:'전화 받기',doze:'꾸벅꾸벅'};
+const AFTERP={game:'게임하기',read:'책 읽기',gym:'덤벨 운동',music:'음악 감상',auto:'매일 바꾸기'};
+const ROOMS={wall:['벽지',{cream:['크림','#f6e7cf'],mint:['민트','#d9f0e6'],pink:['딸기우유','#fbe0e6'],sky:['하늘','#dcebfb']}],
+  floor:['바닥',{wood:['원목','#e2b07a'],tile:['타일','#e7e3da'],pink:['분홍 장판','#f3c9d3'],mint:['민트 장판','#bfe3d4']}],
+  bed:['침대',{none:['없음',''],pink:['분홍','#ff9fb2'],sky:['하늘','#8fc1ff'],yellow:['노랑','#ffd45c']}],
+  sofa:['소파',{none:['없음',''],yellow:['노랑','#ffcf5a'],green:['초록','#7cc77a'],red:['빨강','#e4505c']}],
+  rug:['러그',{none:['없음',''],pink:['분홍','#ffc2d1'],blue:['파랑','#a9c8ff'],yellow:['노랑','#ffe08a']}]};
+const TOGG={tv:'TV·게임기',shelf:'책장',plant:'화분',lamp:'스탠드',bear:'곰인형'};
+const MDEF={hair:'short',hairC:'black',top:'shirt',bottom:'slacks',shoes:'brown',acc:'none',work:'type',after:'game',
+  room:{wall:'cream',floor:'wood',bed:'pink',sofa:'yellow',rug:'pink',tv:true,shelf:true,plant:true,lamp:true,bear:true}};
+
+// ===== 미니미 스프라이트 (오른쪽 앞을 보는 3/4 시점) =====
+const HEAD=["...ooooooo...",".oohhhhhhhoo.","ohhhhhhhhhhho","ohhhhhhhhhhho","ohhhhhhsshhso","ohhhhssssssso","ohhsssessseso","ohhsssessseso","ohsssCssmsCso",".ohssssssssо.".replace('о','o'),"..ooooooooo.."];
+function headDraw(x,y,M,closed){const hc=HAIRC[M.hairC][1],pal={o:CO,h:hc,s:SKN,e:EYE,C:CHK,m:MOU};
+  if(M.hair==='long'){box(x,y+5,3,10,hc);box(x+10,y+6,2,6,hc)}
+  HEAD.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=pal[r[i]];if(c)R(x+i,y+j,1,1,c)}});
+  if(closed){R(x+6,y+6,1,1,SKN);R(x+10,y+6,1,1,SKN)}
+  if(M.hair==='long'){R(x+1,y+5,2,6,hc)}
+  if(M.hair==='bun'){box(x+3,y-3,4,3,hc)}
+  if(M.hair==='curly'){for(const[a,b]of[[-1,3],[-1,6],[13,3],[2,-1],[6,-1],[10,-1]]){R(x+a,y+b,1,2,CO)}R(x+1,y+8,1,2,hc);R(x,y+8,1,2,CO)}
+  const A=M.acc;
+  if(A==='glasses'){for(const ex of[5,9]){R(x+ex,y+5,3,1,CO);R(x+ex,y+8,3,1,CO);R(x+ex,y+6,1,2,CO);R(x+ex+2,y+6,1,2,CO)}R(x+8,y+6,1,1,CO)}
+  if(A==='phones'){R(x+2,y-1,9,1,'#555');box(x+1,y+4,3,4,RED)}
+  if(A==='ribbon'){box(x+1,y-1,2,2,'#ff6f91');box(x+4,y-1,2,2,'#ff6f91');R(x+3,y,1,1,'#c23b63')}
+  if(A==='cap'){box(x+1,y-1,11,3,RED);box(x+10,y+2,4,1,RED);R(x+5,y,2,1,'#fff')}}
+const SIT=['type','coffee','phone','doze','game','read'];
+function miniDraw(hx,hy,M,pose,f,o={}){
+  const T=TOPS[M.top][1],B=BOTS[M.bottom][1],SH=SHOES[M.shoes][1],SL=M.top==='shirt'||M.top==='stripe'?'#f2f2f2':T;
+  const leg=M.bottom==='skirt'||M.bottom==='shorts'?SKN:B,parts=[];
+  const Q=(x,y,w,h,c)=>parts.push([hx+x,hy+y,w,h,c]);
+  let by=0,closed=false,ho=0;
+  const sit=SIT.includes(pose);
+  if(pose==='gym'||pose==='music')by=f?-1:0;
+  if(pose==='doze'){closed=true;ho=f?1:0}
+  if(sit){Q(4,19,7,3,B);Q(9,21,3,6,leg);Q(9,27,4,2,SH)}
+  else{Q(3,19+by,7,2,B);Q(3,21+by,3,5,leg);Q(7,21+by,3,5,leg);Q(3,26+by,3,2,SH);Q(7,26+by,4,2,SH);if(M.bottom==='skirt')Q(2,19+by,9,4,B)}
+  if(M.bottom==='skirt'&&sit)Q(3,19,7,3,B);
+  Q(2,13+by,2,5,SL);Q(3,12+by,7,7,T);Q(5,11+by,3,1,SKN);
+  for(const p of parts)R(p[0]-1,p[1]-1,p[2]+2,p[3]+2,CO);
+  for(const p of parts)R(p[0],p[1],p[2],p[3],p[4]);
+  const X=hx,Y=hy+by;
+  // 상의 디테일
+  if(M.top==='shirt'){R(X+6,Y+12,1,5,RED);R(X+5,Y+12,1,1,'#ddd');R(X+7,Y+12,1,1,'#ddd')}
+  if(M.top==='suit'){R(X+5,Y+12,3,3,'#fff');R(X+6,Y+12,1,4,RED);R(X+8,Y+15,1,1,'#c9a54a')}
+  if(M.top==='hood'){R(X+4,Y+16,5,2,shade(T,.85));R(X+5,Y+12,1,3,'#fff');R(X+7,Y+12,1,3,'#fff')}
+  if(M.top==='gym'){R(X+3,Y+12,1,7,'#fff');R(X+6,Y+12,1,7,'#ffd2d8')}
+  if(M.top==='knit'){for(let i=0;i<3;i++)R(X+4+i*2,Y+14+(i%2),1,1,'#f2b632');R(X+3,Y+18,7,1,'#f2b632')}
+  if(M.top==='stripe'){R(X+3,Y+13,7,1,'#33415c');R(X+3,Y+15,7,1,'#33415c');R(X+3,Y+17,7,1,'#33415c')}
+  if(M.bottom==='train'&&!sit){R(X+3,Y+21,1,5,'#fff')}
+  headDraw(hx,hy+by+ho,M,closed);
+  // 앞쪽 팔과 소품
+  const sl=SL,ax=hx,ay=hy+by;
+  if(pose==='type'){box(ax+8,ay+14,5,2,sl);box(ax+13,ay+14+(f?0:1),2,2,SKN)}
+  else if(pose==='coffee'){box(ax+9,ay+13,2,3,sl);const my=ay+(f?8:11);box(ax+10,my,3,4,'#fff');R(ax+10,my+1,3,1,RED);box(ax+9,my+2,1,2,SKN);if(f){R(ax+11,my-3,1,2,'#d0d0d0')}}
+  else if(pose==='phone'){box(ax+9,ay+9,2,6,sl);box(ax+10,ay+5,2,5,'#555');R(ax+10,ay+9,2,2,SKN);if(f){box(ax+15,ay-1,9,5,'#fff');R(ax+17,ay+1,1,1,CO);R(ax+19,ay+1,1,1,CO);R(ax+21,ay+1,1,1,CO);R(ax+15,ay+4,1,2,'#fff')}}
+  else if(pose==='doze'){box(ax+6,ay+17+ho,5,2,sl);const zc='#8a8ad0';R(ax+14,ay+1,3,1,zc);R(ax+15,ay+2,1,1,zc);R(ax+14,ay+3,3,1,zc);if(f){R(ax+18,ay-3,2,1,zc);R(ax+18,ay-2,1,1,zc);R(ax+18,ay-1,2,1,zc)}}
+  else if(pose==='game'){box(ax+7,ay+15,4,2,sl);box(ax+10,ay+14,5,3,'#6b6bb0');R(ax+11,ay+15,1,1,RED);R(ax+13,ay+15,1,1,YL);if(f){R(ax+15,ay+2,1,3,CO);R(ax+16,ay+2,2,1,CO);R(ax+14,ay+4,2,1,CO)}}
+  else if(pose==='read'){box(ax+8,ay+12,7,6,'#fff');R(ax+11,ay+12,1,6,'#c9c9c9');R(ax+9,ay+14,2,1,'#bbb');R(ax+12,ay+14,2,1,'#bbb');R(ax+9,ay+16,f?2:1,1,'#bbb');box(ax+7,ay+16,2,2,SKN)}
+  else if(pose==='gym'){if(f){box(ax+13,ay+8,2,5,sl);box(ax+12,ay+5,5,2,'#555')}else{box(ax+9,ay+13,2,5,sl);box(ax+8,ay+18,5,2,'#555')}if(f)R(ax+14,ay+3,1,2,'#7fd1ff')}
+  else if(pose==='music'){box(ax+9,ay+13,2,5,sl);box(ax+9,ay+18,2,2,SKN);if(M.acc!=='phones'){R(ax+2,ay-1,9,1,'#555');box(ax+1,ay+4,3,4,RED)}const nc=f?'#ff6f91':'#6b6bb0';R(ax+15,ay+(f?0:2),1,4,nc);R(ax+14,ay+(f?3:5),2,2,nc);R(ax+16,ay+(f?0:2),2,1,nc)}
+  else{box(ax+9,ay+13,2,5,sl);box(ax+9,ay+18,2,2,SKN)}
+  if(o.sweat&&!f)R(ax+13,ay+3,1,2,'#7fd1ff');
+}
+// 서 있는/앉은 위치(월드)에 그리기
+function miniAt(wx,wy,wz,M,pose,f,o){const p=P(wx,wy,wz);const sit=SIT.includes(pose);miniDraw(Math.round(p[0])-6,Math.round(p[1])-(sit?20:27),M,pose,f,o)}
+
+// ===== 방 =====
+function roomShell(wc,fc,k){const WH=46;
+  fillPoly([P(0,0,0),P(64,0,0),P(64,64,0),P(0,64,0)],fc);
+  const tl=shade(fc,.9);for(let i=8;i<64;i+=8){line(P(i,0,0),P(i,64,0),tl);line(P(0,i,0),P(64,i,0),tl)}
+  wallB(0,64,0,WH,wc);wallA(0,64,0,WH,shade(wc,.93));
+  wallB(0,64,0,9,'#c99a6b');wallA(0,64,0,9,'#b98a5d');line(P(0,0,9),P(0,64,9),'#8a5a3a');line(P(0,0,9),P(64,0,9),'#8a5a3a');
+  const oc='#6b4a3a';line(P(0,0,0),P(0,0,WH),oc);line(P(0,64,0),P(0,64,WH),oc);line(P(64,0,0),P(64,0,WH),oc);line(P(0,0,WH),P(0,64,WH),oc);line(P(0,0,WH),P(64,0,WH),oc);
+  line(P(0,64,0),P(64,64,0),oc);line(P(64,0,0),P(64,64,0),oc)}
+function windowB(y0,y1,z0,z1,k){wallB(y0-1,y1+1,z0-1,z1+1,'#fff','#8a6a5a');wallB(y0,y1,z0,z1,SKY[k]);
+  if(k==='day'){wallB(y1-6,y1-3,z1-6,z1-3,YL)}else if(k==='night'){wallB(y1-6,y1-4,z1-6,z1-4,'#fff6c8');wallB(y0+3,y0+4,z1-4,z1-3,'#fff');wallB(y0+7,y0+8,z1-9,z1-8,'#fff')}
+  wallB((y0+y1)/2-.5,(y0+y1)/2+.5,z0,z1,'#fff');for(let z=z0+3;z<z1;z+=4)line(P(0,y0,z),P(0,y1,z),'rgba(255,255,255,.55)')}
+function windowA(x0,x1,z0,z1,k){wallA(x0-1,x1+1,z0-1,z1+1,'#fff','#8a6a5a');wallA(x0,x1,z0,z1,SKY[k]);
+  if(k==='day')wallA(x0+3,x0+6,z1-6,z1-3,YL);else if(k==='night')wallA(x0+3,x0+5,z1-6,z1-4,'#fff6c8');
+  wallA((x0+x1)/2-.5,(x0+x1)/2+.5,z0,z1,'#fff');wallA(x0-3,x0,z0-2,z1+2,'#ffb6c8');wallA(x1,x1+3,z0-2,z1+2,'#ffb6c8')}
+function plant(x,y){iso(x,y,0,5,5,6,'#c98b5a');const p=P(x+2.5,y+2.5,6);box(p[0]-4,p[1]-9,8,6,'#5aae5a','#2f6b35');box(p[0]-2,p[1]-13,5,5,'#6cc36a','#2f6b35');R(p[0]-2,p[1]-7,2,1,'#93d98f')}
+function office(k,ot,empty,M,pose,f){
+  roomShell(ot?'#ddd6ec':'#f3e3c8','#e8e4dc',k);
+  windowB(10,30,18,36,ot?'night':k);
+  wallA(40,58,20,34,'#fff','#8a6a5a');for(const[i,h]of[[0,4],[1,7],[2,5],[3,10]])wallA(43+i*4,45+i*4,22,22+h,i===3?RED:'#7fa6e0');
+  wallA(28,33,30,35,'#fff','#3b2a2a');line(P(30.5,0,32.5),P(30.5,0,34),CO);line(P(30.5,0,32.5),P(32,0,32.5),RED);
+  iso(2,1,0,12,7,22,'#c7ccd6');for(const z of[6,13,20]){line(P(2,8,z),P(14,8,z),'#8a90a0')}R(P(8,8,16)[0],P(8,8,16)[1],3,1,'#555');
+  iso(55,2,0,6,6,14,'#f4f4f4');iso(56,3,14,4,4,7,'#a9dcff');
+  plant(3,54);
+  iso(4,40,0,5,5,7,'#9aa6b8');
+  // 의자
+  iso(15,24,0,6,6,1,'#444');iso(17,26,1,2,2,6,'#666');iso(12,22,7,9,9,2,'#5b7fd6');iso(10,22,9,2,9,13,'#5b7fd6');
+  // 책상
+  iso(24,17,0,24,15,12,'#d9a66b','#7a5233');iso(24,17,11,24,15,1,'#f3e9d2','#7a5233');
+  iso(27,22,12,4,8,1,'#e4e4e8');
+  if(pose!=='coffee'||empty)iso(26,18,12,2,2,3,RED);
+  iso(42,19,12,4,4,2,'#fff');
+  iso(37,23,12,2,4,1,'#888');iso(36,20,13,2,10,10,'#e6e6ea','#555');
+  if(ot){iso(44,27,12,2,2,1,'#444');iso(44.5,27.5,13,1,1,8,'#444');iso(42,26,20,4,4,2,YL);g.fillStyle='rgba(255,212,0,.2)';g.beginPath();const a=P(42,28,20),b=P(30,24,12),c=P(46,34,12);g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.fill()}
+  if(empty){const p=P(36,25,23);box(p[0]-2,p[1]-4,5,4,YL);R(p[0],p[1]-3,1,1,RED)}
+  else if(M)miniAt(16.5,26.5,9,M,pose,f,{sweat:ot});
+}
+function home(k,M,pose,f){const r=M.room||MDEF.room,O=ROOMS;
+  const wc=(O.wall[1][r.wall]||O.wall[1].cream)[1],fc=(O.floor[1][r.floor]||O.floor[1].wood)[1];
+  roomShell(wc,fc,k);windowA(10,26,20,36,k);
+  wallB(32,46,22,36,'#fff','#8a6a5a');wallB(34,44,24,34,'#ffd6e0');const sp=P(0,39,30);box(sp[0]-2,sp[1]-2,4,4,RED);
+  if(r.rug!=='none')flat(20,24,26,24,O.rug[1][r.rug][1],shade(O.rug[1][r.rug][1],.7));
+  if(r.shelf){iso(1,50,0,6,12,26,'#c98b5a','#6b4428');for(const z of[8,16,24])line(P(7,50,z),P(7,62,z),'#6b4428');
+    const bc=['#e4505c','#5b7fd6','#ffd45c','#7cc77a','#ff9fb2'];for(let i=0;i<5;i++){iso(5,51+i*2.2,1,2,1.6,6,bc[i]);iso(5,52+i*2,9,2,1.6,5,bc[(i+2)%5])}}
+  if(r.lamp){iso(2,20,0,3,3,1,'#777');iso(3,21,1,1,1,16,'#777');iso(1,19,17,5,5,4,'#fff2c2')}
+  if(r.bed!=='none'){const bc=O.bed[1][r.bed][1];iso(4,1,0,26,16,6,'#fff3e0','#8a6a5a');iso(4,1,6,26,16,2,'#ffffff','#8a6a5a');iso(4,1,0,2,16,14,'#e2b07a','#8a6a5a');iso(6,3,8,6,12,2,'#fff','#999');iso(13,1,6,17,16,3,bc,shade(bc,.5));
+    if(r.bear){iso(7,5,10,3,3,3,'#b9875a');const bp=P(8.5,6.5,13);box(bp[0]-2,bp[1]-4,4,4,'#b9875a','#6b4428');R(bp[0],bp[1]-3,1,1,CO)}}
+  if(r.tv){iso(40,1,0,18,6,8,'#c98b5a','#6b4428');iso(43,2,8,12,2,11,'#222');fillPoly([P(43.5,4,9),P(54.5,4,9),P(54.5,4,18),P(43.5,4,18)],f&&pose==='game'?'#3a5fd0':'#2b3a6a');iso(46,4.5,8,4,2,1,'#fff')}
+  if(r.plant)plant(58,2);
+  if(r.sofa!=='none'){const sc=O.sofa[1][r.sofa][1];iso(1,28,0,11,20,6,sc);iso(0,28,6,3,20,10,sc);iso(1,26,0,11,2,10,shade(sc,.9));iso(1,48,0,11,2,10,shade(sc,.9))}
+  if(!M)return;
+  if(pose==='game'){if(r.sofa!=='none')miniAt(7,38,6,M,pose,f);else{iso(28,34,0,6,6,2,'#ff9fb2');miniAt(31,37,2,M,pose,f)}}
+  else if(pose==='read'){if(r.bed!=='none')miniAt(18,15,9,M,pose,f);else{iso(28,34,0,6,6,2,'#a9c8ff');miniAt(31,37,2,M,pose,f)}}
+  else miniAt(33,36,0,M,pose,f)}
+function afterPose(M,now){let a=M.after||'game';if(a==='auto')a=['game','read','gym','music'][Math.floor(day0(now).getTime()/864e5)%4];return a}
+function paint(ctx,key,now,M,f){g=ctx;const k=skyOf(now.getHours());g.clearRect(0,0,160,112);g.imageSmoothingEnabled=false;
+  if(key==='work'||key==='ot')office(k,key==='ot',false,M,M.work||'type',f);
+  else if(key==='before')office(k,false,true,null,'',f);
+  else if(key==='stand')home(k,M,'stand',f);
+  else home(k,M,afterPose(M,now),f);
   g=cv.getContext('2d')}
 let lastScene='';
 function drawScene(key,now){const f=Math.floor(now.getTime()/500)%2,M=S.mini||MDEF;
   const sig=key+f+skyOf(now.getHours())+JSON.stringify(M);if(sig===lastScene)return;lastScene=sig;
   paint(cv.getContext('2d'),key,now,M,f);
-  const a=key==='work'?WORK[M.work]+' 중':key==='ot'?'야근 중… '+WORK[M.work]:key==='before'?'아직 출근 전':afterAct(M,now)==='desk'?'퇴근했어요':AFTER[afterAct(M,now)]+' 중';
+  const a=key==='work'?WORKP[M.work]+' 중':key==='ot'?'야근 중… '+WORKP[M.work]:key==='before'?'아직 출근 전':AFTERP[afterPose(M,now)]+' 중';
   $('mState').textContent='미니미 · '+a}
 
-const DEF={salary:2800000,start:'09:00',end:'17:00',days:[1,2,3,4,5],payday:25,mini:{...MDEF}};
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.salary>0)return{salary:v.salary,start:v.start||'09:00',end:v.end||hm(toMin(v.start||'09:00')+480),days:v.days||DEF.days,payday:v.payday||25,mini:{...MDEF,after:v.hobby||'run',...(v.mini||{})},ok:true}}catch(e){}return{...DEF,ok:false}}
+const DEF={salary:2800000,start:'09:00',end:'17:00',days:[1,2,3,4,5],payday:25,mini:JSON.parse(JSON.stringify(MDEF))};
+function migMini(m,hob){m=m||{};const o={...MDEF,room:{...MDEF.room}};
+  if(m.style&&!HAIRS[m.hair]){o.hair=m.style;if(HAIRC[m.hair])o.hairC=m.hair;if(TOPS[m.outfit])o.top=m.outfit}
+  for(const k of['hair','hairC','top','bottom','shoes','acc','work','after'])if(m[k]!=null&&({hair:HAIRS,hairC:HAIRC,top:TOPS,bottom:BOTS,shoes:SHOES,acc:ACCS,work:WORKP,after:AFTERP})[k][m[k]])o[k]=m[k];
+  if(m.after==='run'||hob==='run')o.after=m.after&&AFTERP[m.after]?m.after:'gym';
+  if(m.room)Object.assign(o.room,m.room);return o}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.salary>0)return{salary:v.salary,start:v.start||'09:00',end:v.end||hm(toMin(v.start||'09:00')+480),days:v.days||DEF.days,payday:v.payday||25,mini:migMini(v.mini,v.hobby),ok:true}}catch(e){}return{...DEF,ok:false}}
 function loadOt(){try{return JSON.parse(localStorage.getItem(OKEY))||{}}catch(e){return{}}}
 let S=load(),OT=loadOt(),per='d';
 try{per=localStorage.getItem(KEY+'-per')||'d'}catch(e){}
@@ -374,7 +469,7 @@ function tick(){
   else{txt='근무 중 · 돈이 쌓이는 중';on=true}
   $('status').className='status'+(on?' on':'');$('stText').textContent=txt;
   drawScene(o.act?'ot':!work||done?'after':nowMin<st?'before':'work',now);
-  if($('miniWrap').classList.contains('open'))paintPrev();
+  if($('miniWrap').classList.contains('open'))animMini(false);
   document.body.classList.toggle('done',done&&!o.act);
   if(done&&!o.act)$('partyTxt').textContent='오늘도 버텼다! '+won(todayBase+o.amt)+' 챙겨서 집으로 가요.';
 
@@ -442,7 +537,7 @@ $('setForm').addEventListener('submit',e=>{
   e.preventDefault();const v=num($('iSal').value);
   if(!v){$('err').textContent='세후 월급을 입력해 주세요.';$('iSal').focus();return}
   if(!draft.days.length){$('err').textContent='근무 요일을 하루 이상 골라 주세요.';return}
-  S={salary:v,start:$('iStart').value||'09:00',end:$('iEnd').value||'17:00',days:draft.days.sort(),payday:+$('iPay').value||25,mini:S.mini||{...MDEF},ok:true};
+  S={salary:v,start:$('iStart').value||'09:00',end:$('iEnd').value||'17:00',days:draft.days.sort(),payday:+$('iPay').value||25,mini:S.mini||JSON.parse(JSON.stringify(MDEF)),ok:true};
   save();closeW('setWrap');tick();
 });
 $('openSet').addEventListener('click',openSet);
@@ -480,21 +575,55 @@ $('otForm').addEventListener('submit',e=>{
   saveOt();closeW('otWrap');tick();
 });
 $('otBtn').addEventListener('click',openOt);
-// 미니미 꾸미기
-let MD={...MDEF},pv='work';
-const OPT={style:k=>STYLE[k],hair:k=>'<span class="sw" style="background:'+HAIR[k][1]+'"></span>'+HAIR[k][0],outfit:k=>'<span class="sw" style="background:'+OUTFIT[k][1]+'"></span>'+OUTFIT[k][0],work:k=>WORK[k],after:k=>AFTER[k]};
-const SRC={style:STYLE,hair:HAIR,outfit:OUTFIT,work:WORK,after:AFTER};
+// 미니미 꾸미기: 옷장 · 자세 · 방
+let MD=JSON.parse(JSON.stringify(MDEF)),tab='closet',pv='work',cat='hair';
+const CATS={hair:['머리',HAIRS],hairC:['머리색',HAIRC],top:['상의',TOPS],bottom:['하의',BOTS],shoes:['신발',SHOES],acc:['소품',ACCS]};
+const nm=v=>Array.isArray(v)?v[0]:v;
+function icon(ctx,c,k){g=ctx;g.clearRect(0,0,32,32);const H=(x,y)=>{R(x+15,y,2,1,'#8a6a5a');R(x+16,y+1,1,2,'#8a6a5a');R(x+9,y+3,14,1,'#8a6a5a')};
+  if(c==='hair'||c==='hairC'||c==='acc'){const m={...MD,[c]:k};headDraw(9,c==='acc'||m.hair==='bun'?9:7,m,false)}
+  else if(c==='top'){const col=TOPS[k][1];H(0,1);box(9,6,14,15,col);box(5,6,4,8,col);box(23,6,4,8,col);
+    if(k==='shirt'){R(15,6,2,12,RED);R(14,6,4,2,'#ddd')}if(k==='suit'){R(13,6,6,5,'#fff');R(15,6,2,8,RED)}if(k==='hood'){R(11,15,10,4,shade(col,.85));R(14,6,1,5,'#fff');R(17,6,1,5,'#fff')}
+    if(k==='gym'){R(9,6,2,15,'#fff');R(23,6,0,0,'#fff');R(15,6,1,15,'#ffd2d8')}if(k==='knit'){for(let i=0;i<5;i++)R(10+i*3,10+(i%2)*3,1,1,'#f2b632');R(9,19,14,2,'#f2b632')}if(k==='stripe')for(let y=8;y<21;y+=3)R(9,y,14,1,'#33415c')}
+  else if(c==='bottom'){const col=BOTS[k][1];H(0,1);if(k==='skirt'){box(10,6,12,3,col);box(8,9,16,10,col);for(let x=10;x<24;x+=3)R(x,9,1,10,shade(col,.75))}
+    else{const L=k==='shorts'?8:16;box(9,6,14,4,col);box(9,10,6,L,col);box(17,10,6,L,col);if(k==='train'){R(9,10,1,L,'#fff');R(22,10,1,L,'#fff')}if(k==='jeans'){R(12,7,1,2,'#c9a54a')}}}
+  else if(c==='shoes'){const col=SHOES[k][1];box(4,16,10,6,col);box(4,14,6,2,col);box(18,18,10,6,col);box(18,16,6,2,col);R(4,21,10,1,shade(col,.6));R(18,23,10,1,shade(col,.6))}
+  g=cv.getContext('2d')}
+function poseCard(ctx,k,f){g=ctx;g.clearRect(0,0,64,48);R(0,0,64,48,'#fff4e6');R(0,38,64,10,'#e8d2b4');R(0,38,64,1,'#c9a57a');
+  if(SIT.includes(k)){if(k==='game'){box(6,30,30,8,'#ffcf5a');box(4,22,5,16,'#f2b632')}else{box(14,30,14,3,'#5b7fd6');box(10,18,4,15,'#5b7fd6');R(20,33,2,5,'#666')}
+    if(k==='type'||k==='coffee'||k==='phone'||k==='doze'){box(38,28,20,4,'#f3e9d2','#7a5233');box(38,32,20,6,'#d9a66b','#7a5233');box(47,18,3,10,'#e6e6ea','#555')}
+    miniDraw(12,11,MD,k,f)}
+  else{if(k==='gym'){box(8,36,22,2,'#ffc2d1')}miniDraw(20,9,MD,k,f)}
+  g=cv.getContext('2d')}
 function renderMini(){
-  for(const el of document.querySelectorAll('#miniForm .chips')){const gk=el.dataset.g;el.innerHTML=Object.keys(SRC[gk]).map(k=>`<button type="button" data-k="${k}" aria-pressed="${MD[gk]===k}">${OPT[gk](k)}</button>`).join('')}
-  for(const b of $('pvSeg').children)b.setAttribute('aria-pressed',String(b.dataset.v===pv));
-  paintPrev();
+  for(const b of $('mTabs').children)b.setAttribute('aria-pressed',String(b.dataset.t===tab));
+  for(const t of['closet','pose','room'])$('t-'+t).hidden=t!==tab;
+  if(tab==='closet'){
+    $('cCats').innerHTML=Object.entries(CATS).map(([k,v])=>`<button type="button" data-c="${k}" aria-pressed="${k===cat}">${v[0]}</button>`).join('');
+    const items=CATS[cat][1];
+    $('cItems').innerHTML=Object.keys(items).map(k=>`<button type="button" class="hanger" data-k="${k}" aria-pressed="${MD[cat]===k}"><canvas width="32" height="32"></canvas><span>${nm(items[k])}</span></button>`).join('');
+    for(const b of $('cItems').children)icon(b.firstChild.getContext('2d'),cat,b.dataset.k);
+  }else if(tab==='pose'){
+    const card=(grp,obj)=>Object.keys(obj).map(k=>`<button type="button" class="pcard" data-g="${grp}" data-k="${k}" aria-pressed="${MD[grp]===k}">${k==='auto'?'<div class="auto">?</div>':'<canvas width="64" height="48"></canvas>'}<span>${obj[k]}</span></button>`).join('');
+    $('pWork').innerHTML=card('work',WORKP);$('pAfter').innerHTML=card('after',AFTERP);
+  }else{
+    $('rOpts').innerHTML=Object.entries(ROOMS).map(([k,[lb,opts]])=>`<div class="f"><div class="lb">${lb}</div><div class="chips">${Object.entries(opts).map(([v,[n,c]])=>`<button type="button" data-r="${k}" data-v="${v}" aria-pressed="${MD.room[k]===v}">${c?`<span class="sw" style="background:${c}"></span>`:''}${n}</button>`).join('')}</div></div>`).join('')+
+      `<div class="f"><div class="lb">가구·소품</div><div class="chips">${Object.entries(TOGG).map(([k,n])=>`<button type="button" data-t2="${k}" aria-pressed="${!!MD.room[k]}">${MD.room[k]?'✓ ':''}${n}</button>`).join('')}</div></div>`;
+  }
+  animMini(true);
 }
-function paintPrev(){const now=new Date();paint($('mPrev').getContext('2d'),pv,now,MD,Math.floor(now.getTime()/500)%2)}
-$('openMini').addEventListener('click',()=>{MD={...MDEF,...(S.mini||{})};renderMini();openW('miniWrap')});
+function animMini(force){const now=new Date(),f=Math.floor(now.getTime()/500)%2;
+  if(!force&&animMini.f===f)return;animMini.f=f;
+  const key=tab==='closet'?'stand':tab==='room'?'after':pv;
+  paint($('mPrev').getContext('2d'),key,now,MD,f);
+  if(tab==='pose')for(const c of document.querySelectorAll('.pcard canvas'))poseCard(c.getContext('2d'),c.parentNode.dataset.k,f);
+}
+$('openMini').addEventListener('click',()=>{MD=JSON.parse(JSON.stringify(S.mini||MDEF));MD.room={...MDEF.room,...(MD.room||{})};renderMini();openW('miniWrap')});
 $('scene').addEventListener('click',()=>$('openMini').click());
-$('miniForm').addEventListener('click',e=>{const b=e.target.closest('.chips button');if(!b)return;const gk=b.parentNode.dataset.g;MD[gk]=b.dataset.k;if(gk==='work')pv='work';if(gk==='after')pv='after';renderMini()});
-$('pvSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pv=b.dataset.v;renderMini()});
-$('miniForm').addEventListener('submit',e=>{e.preventDefault();S.mini={...MD};save();lastScene='';closeW('miniWrap');tick()});
+$('miniForm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.t){tab=d.t}else if(d.c){cat=d.c}else if(b.classList.contains('hanger')){MD[cat]=d.k}
+  else if(d.g){MD[d.g]=d.k;pv=d.g==='work'?'work':'after'}else if(d.r){MD.room[d.r]=d.v}else if(d.t2){MD.room[d.t2]=!MD.room[d.t2]}else return;
+  renderMini()});
+$('miniForm').addEventListener('submit',e=>{e.preventDefault();S.mini=JSON.parse(JSON.stringify(MD));save();lastScene='';closeW('miniWrap');tick()});
 // 오늘 야근 기록 수정·삭제·초기화
 let resetArm=false;
 function renderRec(){
