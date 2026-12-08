@@ -2,7 +2,14 @@
 // 서버에는 닉네임, 미니미, 방 꾸미기, 오늘의 기분만 올라갑니다. 월급·근무 시간·야근·별사탕은 올라가지 않습니다.
 
 // Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사한 설정을 여기에 넣습니다.
-const CFG = null;
+const CFG = {
+  apiKey: 'AIzaSyAZMn2E4QSqqYKn5lnnR7C4QhKx4EQ_9lw',
+  authDomain: 'pjt-1-15d34.firebaseapp.com',
+  projectId: 'pjt-1-15d34',
+  storageBucket: 'pjt-1-15d34.firebasestorage.app',
+  messagingSenderId: '441217315392',
+  appId: '1:441217315392:web:5ad1a9569ff6b83a67a5a5'
+};
 
 const SC = window.SC;
 if (SC) start();
