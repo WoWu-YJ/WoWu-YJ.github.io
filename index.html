@@ -177,8 +177,8 @@ h2 .candy{float:right;margin-top:4px}
 .btns .warn{border-color:var(--red);color:var(--red)}
 /* 시트 */
 .wrap .scrim{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--sheet);border-radius:18px 18px 0 0;padding:20px max(5vw,18px) calc(env(safe-area-inset-bottom) + 20px);transform:translateY(105%);transition:transform .25s ease;max-height:92dvh;overflow:auto;z-index:6}
-.wrap.open .scrim{opacity:1;pointer-events:auto}.wrap.open .sheet{transform:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--sheet);border-radius:18px 18px 0 0;padding:20px max(5vw,18px) calc(env(safe-area-inset-bottom) + 20px);transform:translateY(110%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;max-height:92dvh;overflow:auto;z-index:6}
+.wrap.open .scrim{opacity:1;pointer-events:auto}.wrap.open .sheet{transform:none;visibility:visible;transition:transform .25s ease}
 .sheet h2{font:800 22px/1.2 "Noto Sans KR",sans-serif;margin:0 0 4px}
 .f{margin-top:18px}
 .f>label,.f>.lb{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
