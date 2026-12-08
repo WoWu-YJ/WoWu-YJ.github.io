@@ -54,6 +54,24 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
       allow delete: if signed() && me() == owner;
 
+      // 지금 이 방에 놀러 와 있는 사람 (실시간). 20초마다 갱신, 나가면 지움
+      match /here/{uid} {
+        allow read: if roomOpen(owner) || (signed() && me() == owner);
+        allow create, update: if signed() && me() == uid && uid != owner
+          && request.resource.data.keys().hasOnly(['name', 'am', 'k', 'x', 'y', 'd', 'say', 'sayAt', 'at'])
+          && request.resource.data.name == get(userDoc(me())).data.name
+          && request.resource.data.am is map && request.resource.data.am.size() <= 12
+          && request.resource.data.k in ['home', 'office']
+          && request.resource.data.x is number && request.resource.data.x >= 0 && request.resource.data.x <= 96
+          && request.resource.data.y is number && request.resource.data.y >= 0 && request.resource.data.y <= 96
+          && request.resource.data.d in ['f', 'b', 'l', 'r']
+          && request.resource.data.say is string && request.resource.data.say.size() <= 20
+          && request.resource.data.at == request.time
+          && roomOpen(owner)
+          && !exists(/databases/$(db)/documents/blocks/$(owner)/u/$(me()));
+        allow delete: if signed() && (me() == uid || me() == owner);
+      }
+
       // 방명록
       match /gb/{eid} {
         allow read: if roomOpen(owner) || (signed() && me() == owner);

@@ -991,14 +991,17 @@ function scene(kind,M,pose,f,opt={}){const now=opt.now||new Date(),k=skyOf(now.g
   let me=null,emoAt=null;
   if(M&&!opt.empty){const seat=seatOf(r,r.me,pose);const mx=seat?seat[0]:r.me.x,my=seat?seat[1]:r.me.y,mz=seat?seat[2]:0;
     const sitFloor=SIT.includes(pose)&&!seat&&!FLOOR.includes(pose);me={mx,my,mz:sitFloor?1.6:mz,sitFloor};L.push({me:true,x1:mx-1.5,y1:my-1.5,x2:mx+1.5,y2:my+1.5})}
+  const GU=curGuests||(g.canvas===cv?GUESTS[kind]:null);if(GU)for(const q of GU)L.push({gu:q,x1:q.x-1.5,y1:q.y-1.5,x2:q.x+1.5,y2:q.y+1.5});
   for(const e of depthSort(L)){if(e.me){const m=me;if(m.sitFloor)iso(m.mx-3,m.my-3,0,6,6,1.6,'#ff9fb2');
       const p=P(m.mx,m.my,m.mz),sit=SIT.includes(pose),sx=Math.round(p[0])-HX-6,sy=Math.round(p[1])-HY-(sit?20:27);
       if(!sit)R(Math.round(p[0])-5,Math.round(p[1])-1,10,2,'rgba(60,40,30,.2)');
       const dir=r.me.d||'r';g.drawImage(fig(M,pose,f,dir,opt.night),sx-(dir==='l'?3:0),sy);emoAt=[sx+HX,sy+HY+(pose==='lie'?4:0)];HIT.push({me:true,b:[sx+HX-2,sy+HY-3,sx+HX+16,sy+HY+30]})}
+    else if(e.gu){const q=e.gu,p=P(q.x,q.y,0),sx=Math.round(p[0])-HX-6,sy=Math.round(p[1])-HY-27,d=q.d||'f';R(Math.round(p[0])-5,Math.round(p[1])-1,10,2,'rgba(60,40,30,.2)');
+      g.drawImage(fig(q.M,'stand',f,d),sx-(d==='l'?3:0),sy);HIT.push({gu:q.id,b:[sx+HX-2,sy+HY-3,sx+HX+16,sy+HY+30]})}
     else{const it=e.it;if(it.t==='tv')it.on=pose==='game'&&f;drawItem(it,opt.sel===e.i,e.part);HIT.push({i:e.i,b:itemBox(it)})}}
   if(opt.sel==='me'&&me){const h=HIT.find(h=>h.me);if(h){g.strokeStyle=RED;g.setLineDash([2,2]);g.strokeRect(h.b[0]-.5,h.b[1]-.5,h.b[2]-h.b[0]+1,h.b[3]-h.b[1]+1);g.setLineDash([])}}
   if(emoAt)emote(emoAt[0],emoAt[1],M[kind==='office'?'emoW':'emoA'],f);
-  roomFx(r,now,opt.night||k==='night');
+  roomFx(r,now,opt.night||k==='night');g.canvas._hit=HIT.slice();
   if(opt.night&&kind==='office'){const d=r.items.find(i=>i.t==='desk');if(d){const p=P(d.x+14,d.y+2,12);g.fillStyle='rgba(255,212,0,.16)';g.beginPath();g.moveTo(p[0],p[1]-8);g.lineTo(p[0]-14,p[1]+5);g.lineTo(p[0]+8,p[1]+6);g.fill();R(p[0]-1,p[1]-8,1,8,'#555');R(p[0]-3,p[1]-10,4,2,YL)}}}
 function placeSay(cv0,kind,M,show){let el=cv0._say;if(!el){el=document.createElement('div');el.className='say';el.hidden=true;cv0.after(el);cv0._say=el;const pa=cv0.parentNode;if(getComputedStyle(pa).position==='static')pa.style.position='relative'}
   const t=show&&M&&M.rooms[kind]&&(M.rooms[kind].say||'').trim(),h=HIT.find(h=>h.me);
@@ -1006,13 +1009,15 @@ function placeSay(cv0,kind,M,show){let el=cv0._say;if(!el){el=document.createEle
   if(!t||!h){el.hidden=true;return}el.textContent=t;el.hidden=false;
   const k=cv0.offsetWidth/CW;el.style.left=(cv0.offsetLeft+(h.b[0]+h.b[2])/2*k)+'px';el.style.top=(cv0.offsetTop+(h.b[1]-1)*k)+'px'}
 function afterPose(M,now){let a=M.after||'game';if(a==='auto'){const K=AUTOP;a=K[Math.floor(day0(now).getTime()/864e5)%K.length]}return a}
-function paint(ctx,key,now,M,f,opt={}){g=ctx;g.imageSmoothingEnabled=false;g.clearRect(0,0,CW,CH);
+// 놀러 온 손님 미니미: GUESTS는 내 메인 화면, opt.guests는 다른 캔버스(community.js가 채움)
+const GUESTS={office:[],home:[]};let curGuests=null;
+function paint(ctx,key,now,M,f,opt={}){g=ctx;curGuests=opt.guests||null;g.imageSmoothingEnabled=false;g.clearRect(0,0,CW,CH);
   if(key==='work'||key==='ot')scene('office',M,M.work||'type',f,{now,night:key==='ot',sel:opt.sel});
   else if(key==='before')scene('office',M,'',f,{now,empty:true,sel:opt.sel});
   else if(key==='office')scene('office',M,opt.pose||M.work||'type',f,{now,sel:opt.sel});
   else if(key==='stand')scene('home',M,'stand',f,{now});
   else scene('home',M,opt.pose||afterPose(M,now),f,{now,sel:opt.sel});
-  g=cv.getContext('2d')}
+  curGuests=null;g=cv.getContext('2d')}
 let lastScene='';
 function drawScene(key,now){const f=Math.floor(now.getTime()/500)%2,M=S.mini;
   const sig=key+Math.floor(now.getTime()/250)+skyOf(now.getHours())+JSON.stringify(M);if(sig===lastScene)return;lastScene=sig;
@@ -1541,7 +1546,7 @@ $('shotBtn').addEventListener('click',()=>{lastScene='';tick();const Z=4,W=CW*Z,
     const t=$('shotTxt');t.textContent='저장했어요';setTimeout(()=>t.textContent='방 사진 저장',2000)},'image/png')});
 renderSeg();layout();tick();setInterval(tick,100);
 // 방명록·방 공유(community.js)에서 쓰는 것들
-window.SC={$,st:()=>S,openW,closeW,toast,paint,placeSay,fig,migMini,CW,CH,FURN,COLS,WALLS,FLOORS,WXS,RFX,DIRS,MOODS,mood:()=>MOOD};
+window.SC={$,st:()=>S,GUESTS,P,OY,openW,closeW,toast,paint,placeSay,fig,migMini,CW,CH,FURN,COLS,WALLS,FLOORS,WXS,RFX,DIRS,MOODS,mood:()=>MOOD};
 if(!S.ok)openSet();
 try{if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
