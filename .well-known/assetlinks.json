@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.wowu_yj.salarycounter",
+        "sha256_cert_fingerprints": ["39:18:16:DC:3F:EE:60:08:A2:7B:0D:A5:9D:FF:93:4B:91:EF:A0:34:98:95:21:16:9B:A6:76:66:62:E0:90:E2"]
+      }
+    }]
