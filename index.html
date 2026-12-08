@@ -112,6 +112,11 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:max(env(saf
 .cact{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin-top:6px}
 .cact button{min-height:44px;border:0;border-radius:10px;background:#f6e7cf;color:#4a2e1a;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
 .cact .go{background:#ff6f91;color:#fff}
+.lbook{margin-top:10px;padding:10px;border-radius:12px;background:#f6e7cf;color:#4a2e1a}.lbh{display:flex;align-items:center;gap:8px}.lbh b{font-size:14px}.lbh span{flex:1;font-size:11px;color:#8a6a4a;min-width:0}
+.lbh button{min-height:32px;padding:0 10px;border-radius:16px;border:1.5px solid #c9a57a;background:#fff8ec;color:#4a2e1a;font:700 12px 'Noto Sans KR',sans-serif}.lbh button[aria-pressed=true]{background:#ff6f91;border-color:#ff6f91;color:#fff}
+.lbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}.lbs button{position:relative;aspect-ratio:3/4;border-radius:10px;border:2px dashed #d9b98a;background:#fff8ec;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#b08a5a;font:700 11px 'Noto Sans KR',sans-serif}
+.lbs button.on{border-style:solid;border-color:#c9a57a}.lbs button[aria-pressed=true]{border-color:#ff6f91;box-shadow:0 0 0 2px #ff6f9155}.lbs canvas{width:100%;flex:1;min-height:0;object-fit:contain;image-rendering:pixelated}.lbs i{font-style:normal;font-size:10px}
+.lbook.saving .lbs button{border-color:#ff6f91;animation:lbp 1s ease-in-out infinite}@keyframes lbp{50%{background:#ffe3ea}}
 .seg.four{grid-template-columns:repeat(5,minmax(0,1fr));margin:2px 0 10px}.seg.four button{font-size:13px;padding:0 2px}
 .poses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 18px}
 .pcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 13px "Noto Sans KR",sans-serif;cursor:pointer}
@@ -299,7 +304,7 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
     <div class="pvw"><canvas class="scene" id="mPrev" width="192" height="160" role="img" aria-label="미니미 미리보기"></canvas><button type="button" class="spin l" id="fitL" aria-label="왼쪽으로 돌려 보기">◁</button><button type="button" class="spin r" id="fitR" aria-label="오른쪽으로 돌려 보기">▷</button></div>
     <div class="seg tabs" id="mTabs"><button type="button" data-t="closet">옷장</button><button type="button" data-t="pose">자세</button><button type="button" data-t="office">사무실</button><button type="button" data-t="home">우리 집</button></div>
     <div class="buybar" id="buyBar" hidden></div>
-    <div class="tab" id="t-closet"><div class="closet"><div class="skinrow" id="cSkin"></div><div class="cats main" id="cCats"></div><div class="csub" id="cSub"></div><div class="hang four" id="cItems"></div><div class="spage cpage"><button type="button" id="cPrev" aria-label="이전 쪽">◁</button><span id="cPg"></span><button type="button" id="cNext" aria-label="다음 쪽">▷</button></div><div class="cact"><button type="button" id="cRand">랜덤</button><button type="button" id="cUndo">되돌리기</button><button type="button" class="go" id="cApply">적용하기</button></div></div></div>
+    <div class="tab" id="t-closet"><div class="closet"><div class="skinrow" id="cSkin"></div><div class="cats main" id="cCats"></div><div class="csub" id="cSub"></div><div class="hang four" id="cItems"></div><div class="spage cpage"><button type="button" id="cPrev" aria-label="이전 쪽">◁</button><span id="cPg"></span><button type="button" id="cNext" aria-label="다음 쪽">▷</button></div><div class="cact"><button type="button" id="cRand">랜덤</button><button type="button" id="cUndo">되돌리기</button><button type="button" class="go" id="cApply">적용하기</button></div><div class="lbook"><div class="lbh"><b>나만의 룩북</b><span id="lbHint">빈 칸을 누르면 지금 옷이 저장돼요</span><button type="button" id="lbSave" aria-pressed="false">덮어쓰기</button></div><div class="lbs" id="lbSlots"></div></div></div></div>
     <div class="tab" id="t-pose" hidden><div class="seg two" id="pSlot"><button type="button" data-pv="work">근무 중</button><button type="button" data-pv="after">퇴근 후</button></div><div class="hint" id="pHint"></div><div class="lb" id="dirLb">바라보는 방향</div><div class="poses dirs" id="pDir"></div><div class="seg four" id="pGrp"></div><div id="pList"></div></div>
     <div class="tab" id="t-room" hidden><div id="selBox"></div>
       <div class="shop"><div class="shopT">꾸미기 상점 <span class="candyBal"></span></div><div class="stabs" id="sTop"></div><div class="scats" id="sCat"></div><div class="sgrid" id="sGrid"></div>
@@ -388,18 +393,22 @@ const TOPS={shirt:['흰 셔츠·넥타이','#ffffff','#ffffff','tie'],blue:['하
   vest:['니트 조끼','#c9a57a','#ffffff','vest'],jersey:['축구 유니폼','#2e6fe0','#2e6fe0','jersey'],hearttee:['하트 티','#ffffff','#ffffff','hearttee'],ydress:['노란 원피스','#ffcf5a','#ffcf5a','dress'],
   bunnyk:['토끼 인형탈','#ffffff','#ffffff','kigu','bunny','#ffd6e2'],beark:['곰 인형탈','#a8744a','#a8744a','kigu','bear','#e8c49a'],catk:['고양이 인형탈','#f2a65a','#f2a65a','kigu','cat','#fff1dc'],
   dinok:['공룡 인형탈','#7cc77a','#7cc77a','kigu','dino','#ffe28a'],chickk:['병아리 인형탈','#ffd84a','#ffd84a','kigu','chick','#fff6c8'],pandak:['판다 인형탈','#ffffff','#2a2a30','kigu','panda','#ffffff'],
-  longpad:['검정 롱패딩','#2e3138','#2e3138','longpad'],wlongpad:['흰 롱패딩','#f2f2f2','#f2f2f2','longpad'],duffle:['떡볶이 코트','#c98f5a','#c98f5a','duffle'],xmas:['크리스마스 스웨터','#d8322f','#d8322f','xmas'],turtle:['아이보리 터틀넥','#f1e6cf','#f1e6cf','turtle']};
+  longpad:['검정 롱패딩','#2e3138','#2e3138','longpad'],wlongpad:['흰 롱패딩','#f2f2f2','#f2f2f2','longpad'],duffle:['떡볶이 코트','#c98f5a','#c98f5a','duffle'],xmas:['크리스마스 스웨터','#d8322f','#d8322f','xmas'],turtle:['아이보리 터틀넥','#f1e6cf','#f1e6cf','turtle'],
+  army:['육군 전투복','#6b7a4a','#6b7a4a','camo'],navyu:['해군 정복','#1f2a44','#1f2a44','navyuni'],airf:['공군 비행복','#6f86a8','#6f86a8','flight'],marine:['해병대 빨간 티','#d8322f','#d8322f','marine'],
+  doctor:['의사 가운','#ffffff','#ffffff','coat'],nurse:['간호사복','#ffc8d8','#ffc8d8','scrub'],scrubs:['수술복','#6fb7c9','#6fb7c9','scrub'],chef:['요리사복','#ffffff','#ffffff','chef'],police:['경찰 제복','#9cc3e6','#9cc3e6','police'],fire:['소방관 방화복','#3a3f4a','#3a3f4a','fire']};
+const JOBT=['army','navyu','airf','marine','doctor','nurse','scrubs','chef','police','fire'],JOBB=['camop','navyp','whitep','scrubp','nscrubp','firep'],JOBS=['combat','safety','nurseS'],JOBA=['armycap','marinecap','sailorcap','pilotcap','stetho','nursecap','chefhat','policecap','helmet'];
 const BOTS={slacks:['남색 슬랙스','#33415c','pants'],bslacks:['검정 슬랙스','#2a2a30','pants'],jeans:['청바지','#4d6fa8','pants'],ljeans:['연청 바지','#8fb0dc','pants'],cotton:['베이지 면바지','#cdb48a','pants'],
   skirt:['남색 플리츠','#3a4766','skirt'],cskirt:['체크 치마','#b8504c','skirt'],shorts:['베이지 반바지','#d8b98a','shorts'],train:['빨간 트레이닝','#c8102e','pants'],
-  pskirt:['분홍 치마','#ff9fb2','skirt'],lskirt:['갈색 롱스커트','#8a6a4a','lskirt'],wide:['아이보리 와이드','#ece3d0','pants'],cargo:['카키 바지','#7a8a5a','pants'],bshorts:['청반바지','#4d6fa8','shorts'],sleep:['수면바지','#ffb6cf','pants']};
-const SHOES={brown:['갈색 구두','#6b4428'],black:['검정 구두','#26262b'],white:['흰 운동화','#f4f4f4'],red:['빨간 운동화','#e4002b'],boots:['부츠','#8a5a3a'],slip:['분홍 슬리퍼','#ff9fb2'],yboots:['노란 장화','#ffcf3a'],navy:['남색 운동화','#33415c'],mint:['민트 슬립온','#7cc7b5'],ugg:['어그부츠','#d9b48a'],rboots:['빨간 털부츠','#c8102e']};
-const ACCS={none:'없음',glasses:'뿔테 안경',sun:'선글라스',phones:'헤드폰',ribbon:'리본',cap:'야구모자',beanie:'비니',band:'머리띠',badge:'사원증',flower:'꽃핀',crown:'왕관',mask:'마스크',catear:'고양이 귀',scarf:'목도리',santa:'산타 모자',halo:'천사 링',horns:'악마 뿔',beret:'베레모',straw:'밀짚모자',bunnyband:'토끼 머리띠',sprout:'새싹 핀',bandana:'두건',pearl:'진주 목걸이',earmuff:'귀마개',antler:'루돌프 뿔',pompom:'방울 털모자'};
+  pskirt:['분홍 치마','#ff9fb2','skirt'],lskirt:['갈색 롱스커트','#8a6a4a','lskirt'],wide:['아이보리 와이드','#ece3d0','pants'],cargo:['카키 바지','#7a8a5a','pants'],bshorts:['청반바지','#4d6fa8','shorts'],sleep:['수면바지','#ffb6cf','pants'],
+  camop:['군복 바지','#6b7a4a','pants'],navyp:['해군 바지','#1f2a44','pants'],whitep:['흰 바지','#f2f2f2','pants'],scrubp:['수술복 바지','#6fb7c9','pants'],nscrubp:['간호사 바지','#ffc8d8','pants'],firep:['방화복 바지','#3a3f4a','pants']};
+const SHOES={brown:['갈색 구두','#6b4428'],black:['검정 구두','#26262b'],white:['흰 운동화','#f4f4f4'],red:['빨간 운동화','#e4002b'],boots:['부츠','#8a5a3a'],slip:['분홍 슬리퍼','#ff9fb2'],yboots:['노란 장화','#ffcf3a'],navy:['남색 운동화','#33415c'],mint:['민트 슬립온','#7cc7b5'],ugg:['어그부츠','#d9b48a'],rboots:['빨간 털부츠','#c8102e'],combat:['군화','#1d1d22'],safety:['안전화','#8a6a3a'],nurseS:['흰 간호화','#fbfbfb']};
+const ACCS={none:'없음',glasses:'뿔테 안경',sun:'선글라스',phones:'헤드폰',ribbon:'리본',cap:'야구모자',beanie:'비니',band:'머리띠',badge:'사원증',flower:'꽃핀',crown:'왕관',mask:'마스크',catear:'고양이 귀',scarf:'목도리',santa:'산타 모자',halo:'천사 링',horns:'악마 뿔',beret:'베레모',straw:'밀짚모자',bunnyband:'토끼 머리띠',sprout:'새싹 핀',bandana:'두건',pearl:'진주 목걸이',earmuff:'귀마개',antler:'루돌프 뿔',pompom:'방울 털모자',armycap:'육군 전투모',marinecap:'해병대 팔각모',sailorcap:'해군 수병모',pilotcap:'공군 정모',stetho:'청진기',nursecap:'간호사 모자',chefhat:'요리사 모자',policecap:'경찰 모자',helmet:'소방 헬멧'};
 const SKINS={pale:['뽀얀 피부','#fff0e4'],light:['밝은 피부','#ffdcc2'],tan:['살구 피부','#f0bd94'],brown:['구릿빛 피부','#c98d62'],deep:['진한 피부','#8d5a3b']};
 const EYES={dot:'기본 눈',big:'초롱 눈',smile:'웃는 눈',wink:'윙크',sleepy:'졸린 눈',heart:'하트 눈',cry:'글썽 눈',xx:'질끈 눈',star:'별 눈',lashes:'속눈썹',angry:'째릿 눈',dizzy:'뱅글 눈',sparkle:'반짝 눈'};
 const MOUTHS={basic:'기본 입',grin:'활짝',cat:'고양이 입',o:'놀란 입',tongue:'메롱',flat:'무표정',smileu:'스마일',teeth:'이빨 씩',drool:'침 꿀꺽',kiss:'쪽',fang:'송곳니'};
 const CHEEKS={pink:'볼터치',none:'없음',big:'발그레',freckle:'주근깨',bandage:'반창고',star:'별 스티커',heart:'하트 스티커',mole:'애교점',whisker:'고양이 수염',lines:'빗금 홍조'};
 const EMOS={none:'없음',note:'음표',heart:'하트',spark:'반짝',sweat:'땀',zzz:'쿨쿨',angry:'화남',q:'물음표',ex:'느낌표',idea:'번뜩',flower:'꽃',cloud:'먹구름'};
-const HATS=['phones','cap','beanie','santa','catear','band','ribbon','beret','straw','bunnyband','bandana','earmuff','pompom'],NEWACC=['halo','horns','beret','straw','bunnyband','sprout','bandana','pearl','earmuff','antler','pompom'];
+const HATS=['phones','cap','beanie','santa','catear','band','ribbon','beret','straw','bunnyband','bandana','earmuff','pompom','armycap','marinecap','sailorcap','pilotcap','nursecap','chefhat','policecap','helmet'],NEWACC=['halo','horns','beret','straw','bunnyband','sprout','bandana','pearl','earmuff','antler','pompom','armycap','marinecap','sailorcap','pilotcap','stetho','nursecap','chefhat','policecap','helmet'];
 const PFACE={cheer:{eyes:'smile',mouth:'grin'},jump:{eyes:'big',mouth:'o'},wave:{eyes:'smile'},peace:{eyes:'wink',mouth:'grin'},heart:{eyes:'smile'},dance:{eyes:'smile',mouth:'grin'},
   shy:{eyes:'sleepy',cheek:'big'},clap:{eyes:'smile',mouth:'grin'},run:{mouth:'o'},camera:{eyes:'wink'},icecream:{mouth:'tongue'},gogu:{mouth:'o',cheek:'big'},shiver:{eyes:'xx',mouth:'flat'},bow:{eyes:'smile'},balloon:{eyes:'big'}};
 function poseFace(M,pose){const p=PFACE[pose];if(!p)return M;const m={...M};if(p.eyes&&(m.eyes||'dot')==='dot')m.eyes=p.eyes;if(p.mouth&&(m.mouth||'basic')==='basic')m.mouth=p.mouth;if(p.cheek&&(m.cheek||'pink')==='pink')m.cheek=p.cheek;return m}
@@ -575,6 +584,16 @@ function acc2(A,x,y,v){const Y='#ffe14a';
   if(A==='earmuff'){const m='#fff4f8',pk='#ff9fb2';pr(x+2,y-1,9,1,pk);if(v==='r'){bx(x+1,y+4,3,4,m);pr(x+2,y+5,1,2,pk)}else{bx(x-1,y+4,2,4,m);bx(x+12,y+4,2,4,m)}}
   if(A==='antler'){const c='#a8744a',H=(hx,rows)=>{glyph(hx-1,y-6,rows,CO,(a,b)=>pr(a,b,3,3,CO));glyph(hx,y-5,rows,c,pr)};H(x+1,["#.#","###",".#.",".#."]);H(x+9,["#.#","###",".#.",".#."])}
   if(A==='pompom'){const c='#e4505c';bx(x+1,y-2,11,4,c);pr(x+1,y+1,11,1,'#fff');for(const a of[3,6,9])pr(x+a,y-1,1,1,'#fff');bx(x+5,y-5,3,3,'#fff')}
+  const CAP=(c,brim)=>{bx(x+1,y-1,11,3,c);if(v==='r')bx(x+10,y+2,4,1,brim||c);else if(v==='f')pr(x+1,y+2,11,1,brim||shade(c,.75))};
+  if(A==='armycap'){CAP('#6b7a4a','#4a5634');pr(x+3,y,2,1,'#4a5634');pr(x+8,y-1,2,1,'#8a9466')}
+  if(A==='marinecap'){const c='#56603e';bx(x,y-2,13,4,c);pr(x+2,y-1,9,1,'#4a5634');if(v!=='b'){pr(x+6,y-1,1,2,'#e8c05a');pr(x+5,y,3,1,'#e8c05a')}if(v==='r')bx(x+10,y+2,4,1,'#2a2a2a');else if(v==='f')pr(x+1,y+2,11,1,'#2a2a2a')}
+  if(A==='sailorcap'){bx(x+1,y-2,11,3,'#fff');pr(x+1,y+1,11,1,'#1f2a44');if(v==='b'){pr(x+5,y+2,1,3,'#1f2a44');pr(x+7,y+2,1,3,'#1f2a44')}}
+  if(A==='pilotcap'){bx(x,y-2,13,3,'#2b3a5c');CAP('#2b3a5c','#111');if(v!=='b')pr(x+5,y-1,3,1,'#e8c05a')}
+  if(A==='policecap'){bx(x,y-2,13,3,'#1f2a44');CAP('#1f2a44','#111');pr(x+1,y,11,1,'#e8c05a');if(v!=='b')bx(x+5,y-2,3,2,'#e8c05a')}
+  if(A==='nursecap'){bx(x+3,y-2,7,3,'#fff');if(v!=='b'){pr(x+6,y-2,1,3,RED);pr(x+5,y-1,3,1,RED)}}
+  if(A==='chefhat'){bx(x+2,y-5,9,5,'#fff');bx(x+1,y-1,11,3,'#fff');pr(x+4,y-4,1,3,'#e6e6e6');pr(x+8,y-4,1,3,'#e6e6e6')}
+  if(A==='helmet'){const c='#ffcf3a';bx(x,y-2,13,4,c);pr(x+6,y-3,1,4,shade(c,.75));if(v==='r')bx(x+11,y+2,3,1,c);else pr(x,y+2,13,1,shade(c,.8));if(v==='f')pr(x+5,y-1,3,1,'#e4505c')}
+  if(A==='stetho'&&v!=='b'){const k='#3a3a42';pr(x+3,y+11,1,3,k);pr(x+9,y+11,1,3,k);pr(x+4,y+14,1,2,k);pr(x+8,y+14,1,2,k);pr(x+5,y+16,3,1,k);bx(x+6,y+17,2,2,'#c9ccd6')}
   if(A==='pearl'&&v!=='b'){pr(x+3,y+12,7,2,'#b98aa0');for(let i=0;i<4;i++)pr(x+3+i*2,y+12+(i===1||i===2?1:0),1,1,'#fff6fa')}}
 function flw(x,y){const p='#ff8fb8';pr(x,y,1,1,p);pr(x-1,y+1,1,1,p);pr(x+1,y+1,1,1,p);pr(x,y+2,1,1,p);pr(x,y+1,1,1,'#ffd400')}
 function crn(x,y){const gc='#ffcf3a';bx(x,y-2,7,2,gc);bx(x,y-4,1,1,gc);bx(x+3,y-5,1,2,gc);bx(x+6,y-4,1,1,gc);pr(x,y-3,1,1,gc);pr(x+6,y-3,1,1,gc);pr(x+3,y-2,1,1,RED)}
@@ -609,6 +628,7 @@ function sprite(M,pose,f){o.clearRect(0,0,40,40);M=poseFace(M,pose);
   if(pose==='kneel')pr(HX+4,HY+20,8,1,CO);
   if(bk==='shorts'&&!sit&&!dress){pr(X+lx[0],Y+24,3,2,SKN);pr(X+lx[1],Y+24,3,2,SKN)}
   if(bk==='skirt'&&!dress&&!sit)for(const a of[4,6,8])pr(X+a,Y+19,1,4,shade(bc,.75));
+  if(M.bottom==='camop'&&!sit)for(const[a,b]of[[0,20],[1,23],[4,21],[4,24]])pr(X+lx[0]+a,Y+b,2,1,'#4a5634');if(M.bottom==='firep'&&!sit){pr(X+lx[0],Y+23,2,1,'#e8ff4a');pr(X+lx[1],Y+23,2,1,'#e8ff4a')}
   if(M.bottom==='train'&&!sit)pr(X+lx[0],Y+21,1,5,'#fff');if(M.bottom==='sleep'&&!sit)for(const[a,b]of[[lx[0]+1,22],[lx[1],24],[lx[1]+2,21]])pr(X+a,Y+b,1,1,'#fff');
   if(dress&&!sit)pr(X+8,Y+18,1,5,shade(tc,.8));
   topDeco(M,kind,tc,X,Y,false);
@@ -777,6 +797,7 @@ function spriteFB(M,pose,f,back){o.clearRect(0,0,40,40);M=poseFace(M,pose);
   for(const p of parts)pr(p[0]-1,p[1]-1,p[2]+2,p[3]+2,CO);for(const p of parts)pr(p[0],p[1],p[2],p[3],p[4]);
   const X=HX,Y=HY+by,ax=X,ay=Y;
   if(bk==='skirt'&&!dress&&!sit)for(const a of[4,6,8])pr(X+a,Y+19,1,4,shade(bc,.75));
+  if(M.bottom==='camop'&&!sit)for(const[a,b]of[[3,20],[4,23],[7,21],[8,24]])pr(X+a,Y+b,2,1,'#4a5634');if(M.bottom==='firep'&&!sit){pr(X+3,Y+23,3,1,'#e8ff4a');pr(X+7,Y+23,3,1,'#e8ff4a')}
   if(M.bottom==='train'&&!sit){pr(X+3,Y+21,1,5,'#fff');pr(X+9,Y+21,1,5,'#fff')}if(M.bottom==='sleep'&&!sit)for(const[a,b]of[[4,22],[8,24],[5,25],[9,21]])pr(X+a,Y+b,1,1,'#fff');
   if(bk==='shorts'&&!sit&&!dress){pr(X+3,Y+24,3,2,SKN);pr(X+7,Y+24,3,2,SKN)}
   if(back){if(KG)kTailB(KG,X,Y);if(kind==='hood')bx(X+4,Y+12,5,3,shade(tc,.85));if(kind==='stripe')for(const r of[13,15,17])pr(X+3,Y+r,7,1,'#33415c');
@@ -785,7 +806,9 @@ function spriteFB(M,pose,f,back){o.clearRect(0,0,40,40);M=poseFace(M,pose);
     if(kind==='sailor'){pr(X+3,Y+12,7,3,'#33415c');pr(X+3,Y+14,7,1,'#fff')}
     if(kind==='santa')pr(X+3,Y+17,7,2,'#fff');if(kind==='jersey')glyph(X+5,Y+13,["###","..#",".#.",".#."],'#fff',pr);
     if(kind==='puffer')for(const r of[14,16])pr(X+3,Y+r,7,1,shade(tc,.8));
-    if(kind==='longpad'){bx(X+3,Y+12,7,2,tc);for(const r of[16,18])pr(X+3,Y+r,7,1,shade(tc,tc==='#f2f2f2'?.88:1.35))}if(kind==='xmas')for(let i=0;i<7;i++)pr(X+3+i,Y+14+(i%2),1,1,'#fff');if(kind==='turtle')pr(X+4,Y+10,5,2,shade(tc,.9))}
+    if(kind==='longpad'){bx(X+3,Y+12,7,2,tc);for(const r of[16,18])pr(X+3,Y+r,7,1,shade(tc,tc==='#f2f2f2'?.88:1.35))}if(kind==='xmas')for(let i=0;i<7;i++)pr(X+3+i,Y+14+(i%2),1,1,'#fff');if(kind==='turtle')pr(X+4,Y+10,5,2,shade(tc,.9));
+    if(kind==='camo')for(const[a,b,k]of[[4,13,0],[7,14,1],[5,16,1],[8,17,0]])pr(X+a,Y+b,2,1,k?'#4a5634':'#8a9466');
+    if(kind==='fire'){pr(X+3,Y+15,7,1,'#e8ff4a');pr(X+3,Y+17,7,1,'#c9c9c9');pr(X+4,Y+13,5,1,'#e8ff4a')}if(kind==='marine')pr(X+4,Y+13,5,1,'#ffd400');if(kind==='navyuni')pr(X+3,Y+12,7,2,'#1f2a44')}
   else topDeco(M,kind,tc,X-1,Y,true);
   if(fl&&!back){bx(X+2,Y+15,4,4,leg);bx(X+7,Y+15,4,4,leg);bx(X+2,Y+19,4,2,SH);bx(X+7,Y+19,4,2,SH);bx(X+1,Y+16,11,2,sl);bx(X+5,Y+16,3,2,SK)}
   headFB(M,closed,by+ho,back||(pose==='bow'&&f),pose==='music');
@@ -843,6 +866,15 @@ function topDeco(M,kind,tc,X,Y,front){const c=front?1:0;
   if(kind==='xmas'){for(let i=0;i<7;i++)pr(X+3+c+i,Y+13+(i%2),1,1,'#fff');glyph(X+5+c,Y+15,[".#.","###"],'#2f7a3a',pr);pr(X+6+c,Y+14,1,1,'#ffd400');pr(X+3+c,Y+18,7,1,'#fff')}
   if(kind==='turtle'){pr(X+4+c,Y+10,5,2,shade(tc,.9));for(const r of[14,16])pr(X+3+c,Y+r,7,1,shade(tc,.92))}
   if(kind==='hearttee')glyph(X+5+c,Y+14,["#.#","###",".#."],RED,pr);
+  if(kind==='camo'){for(const[a,b,k]of[[4,13,0],[7,14,1],[5,16,1],[8,17,0],[3,17,1],[6,12,0]])pr(X+a+c,Y+b,2,1,k?'#4a5634':'#8a9466');pr(X+7+c,Y+13,2,1,'#f2f2f2')}
+  if(kind==='navyuni'){pr(X+5+c,Y+12,3,2,'#fff');pr(X+6+c,Y+12,1,3,'#111');for(const b of[15,17])for(const a of[5,7])pr(X+a+c,Y+b,1,1,'#e8c05a');pr(X+3+c,Y+18,7,1,'#e8c05a')}
+  if(kind==='flight'){pr(X+6+c,Y+12,1,7,'#c9d2df');pr(X+3+c,Y+13,2,2,'#e4505c');pr(X+7+c,Y+15,2,1,shade(tc,.8));pr(X+3+c,Y+17,7,1,shade(tc,.85))}
+  if(kind==='marine'){glyph(X+3+c,Y+14,["##.#.##","#..##.#"],'#ffd400',pr)}
+  if(kind==='coat'){pr(X+5+c,Y+12,3,6,'#9fc6e8');pr(X+6+c,Y+12,1,3,'#33415c');pr(X+4+c,Y+12,1,3,'#d9d9d9');pr(X+8+c,Y+12,1,3,'#d9d9d9');pr(X+3+c,Y+16,2,1,'#cfcfcf');pr(X+3+c,Y+15,1,1,'#5b7fd6')}
+  if(kind==='scrub'){pr(X+5+c,Y+12,3,1,SKN);pr(X+6+c,Y+13,1,1,SKN);pr(X+3+c,Y+15,2,2,shade(tc,.85))}
+  if(kind==='chef'){pr(X+5+c,Y+12,3,1,RED);for(const b of[14,16])for(const a of[4,8])pr(X+a+c,Y+b,1,1,'#aaa');pr(X+3+c,Y+18,7,1,'#e6e6e6')}
+  if(kind==='police'){pr(X+6+c,Y+12,1,4,'#1f2a44');pr(X+8+c,Y+13,1,2,'#e8c05a');pr(X+3+c,Y+12,1,1,'#1f2a44');pr(X+9+c,Y+12,1,1,'#1f2a44');pr(X+3+c,Y+18,7,1,'#1f2a44')}
+  if(kind==='fire'){pr(X+3+c,Y+15,7,1,'#e8ff4a');pr(X+3+c,Y+17,7,1,'#c9c9c9');pr(X+6+c,Y+12,1,3,'#222')}
   if(kind==='kigu'){const K=TOPS[M.top];pr(X+5+c,Y+14,3,4,K[5]);pr(X+4+c,Y+15,5,2,K[5]);if(K[4]==='dino')for(const r of[15,17])pr(X+5+c,Y+r,3,1,shade(K[5],.85))}
   if(M.acc==='badge'){pr(X+4+c,Y+12,1,3,'#5b7fd6');pr(X+8+c,Y+12,1,3,'#5b7fd6');bx(X+5+c,Y+15,3,2,'#fff')}}
 // 들고 있는 소품
@@ -1195,8 +1227,8 @@ function otOf(key,nowMin){
 // ===== 별사탕 (근무 시간 진행에 따라 하루 100개) =====
 const CKEY=KEY+'-candy',DAILY=100;
 const PRICE={hair:{afro:60,wolf:50,sidebang:40,hightail:50,lowtwin:50,curtain:40,bowl:40,twinbun:40,braid:40,sidep:40,hime:50,bangs:40,mohawk:50},hairC:{wine:30,purple:30,silver:40,orange:30,mint:30},
-  top:{sailor:60,santa:80,puffer:70,hanbok:90,vest:50,jersey:60,hearttee:40,ydress:60,bunnyk:180,beark:180,catk:180,dinok:220,chickk:160,pandak:220,longpad:120,wlongpad:120,duffle:100,xmas:90,turtle:60},eyes:{wink:20,sleepy:20,heart:40,cry:30,xx:30,star:40,lashes:30,angry:20,dizzy:30,sparkle:40},mouth:{cat:20,o:20,tongue:30,flat:10,smileu:10,teeth:20,drool:20,kiss:30,fang:30},cheek:{big:20,freckle:20,bandage:30,star:40,heart:40,mole:10,whisker:30,lines:20},bottom:{pskirt:40,lskirt:50,wide:40,cargo:40,bshorts:30,sleep:40},
-  shoes:{yboots:40,navy:30,mint:30,ugg:60,rboots:60},acc:{earmuff:60,antler:80,pompom:50,halo:100,horns:80,beret:50,straw:60,bunnyband:70,sprout:40,bandana:40,pearl:60,flower:30,crown:120,mask:20,catear:60,scarf:50,santa:70},
+  top:{sailor:60,santa:80,puffer:70,hanbok:90,vest:50,jersey:60,hearttee:40,ydress:60,bunnyk:180,beark:180,catk:180,dinok:220,chickk:160,pandak:220,longpad:120,wlongpad:120,duffle:100,xmas:90,turtle:60,army:90,navyu:100,airf:100,marine:80,doctor:90,nurse:80,scrubs:80,chef:80,police:100,fire:110},eyes:{wink:20,sleepy:20,heart:40,cry:30,xx:30,star:40,lashes:30,angry:20,dizzy:30,sparkle:40},mouth:{cat:20,o:20,tongue:30,flat:10,smileu:10,teeth:20,drool:20,kiss:30,fang:30},cheek:{big:20,freckle:20,bandage:30,star:40,heart:40,mole:10,whisker:30,lines:20},bottom:{pskirt:40,lskirt:50,wide:40,cargo:40,bshorts:30,sleep:40,camop:50,navyp:40,whitep:30,scrubp:40,nscrubp:40,firep:60},
+  shoes:{yboots:40,navy:30,mint:30,ugg:60,rboots:60,combat:50,safety:50,nurseS:40},acc:{armycap:40,marinecap:50,sailorcap:40,pilotcap:60,stetho:50,nursecap:40,chefhat:50,policecap:60,helmet:70,earmuff:60,antler:80,pompom:50,halo:100,horns:80,beret:50,straw:60,bunnyband:70,sprout:40,bandana:40,pearl:60,flower:30,crown:120,mask:20,catear:60,scarf:50,santa:70},
   furn:{sdesk:120,wboard:100,guitar:90,fish:110,balloon:30,tree:150,dog:200,cat:200,books:40,cake:60,
     wchair:40,fchair:30,hchair:120,stool:40,bstool:60,bearc:150,bunnyc:150,arm:100,bean:160,rock:220,rattan:180,egg:250,throne:300,gchair:200,csofa:200,rrug:50,wdesk:80,vanity:150,ltable:120,dining:100,gdesk:220,bunk:250,futon:60,canopy:300,
     wardrobe:150,drawer:80,basket:30,locker:90,fridge:150,washer:150,aircon:120,arcade:250,speaker:80,fan:50,cactus:30,flower:40,monstera:70,sunflower:50,bunny:60,hamster:120,bigbear:180,duck:40,globe:60,trophy:80,easel:90,clock:120,piano:300,lava:50,pizza:40,fruit:40,coffee:80,cupra:20,donut:40,gogu:120,bungeo:40,gyul:40,heater:100,snowman:120,gift:60},
@@ -1358,10 +1390,11 @@ $('otBtn').addEventListener('click',openOt);
 // 미니미 꾸미기: 옷장 · 자세 · 사무실 · 우리 집
 let MD=null,pend=null,tab='closet',pv='work',cat='hair',sel=null,drag=null,cPage=0,fitDir='f',pg=-1;
 const CLOOK={hair:HAIRS,hairC:HAIRC,top:TOPS,bottom:BOTS,shoes:SHOES,acc:ACCS,eyes:EYES,mouth:MOUTHS,cheek:CHEEKS};
-const CTABS=[['헤어',[['머리 모양','hair'],['머리색','hairC']]],['얼굴',[['눈','eyes'],['입','mouth'],['볼·스티커','cheek']]],['상의',[['옷','top'],['인형탈','kigu']]],['하의',[['하의','bottom']]],['신발',[['신발','shoes']]],['액세서리',[['액세서리','acc']]]];
+const CTABS=[['헤어',[['머리 모양','hair'],['머리색','hairC']]],['얼굴',[['눈','eyes'],['입','mouth'],['볼·스티커','cheek']]],['상의',[['옷','top'],['직업복','jobT'],['인형탈','kigu']]],['하의',[['하의','bottom'],['직업복','jobB']]],['신발',[['신발','shoes'],['직업','jobS']]],['액세서리',[['액세서리','acc'],['직업 소품','jobA']]]];
 const LOOKF=['skin','hair','hairC','top','bottom','shoes','acc','eyes','mouth','cheek'],DSEQ=['f','r','b','l'];
-const fieldOf=c=>c==='kigu'?'top':c;
-function catList(c){if(c==='kigu')return Object.keys(TOPS).filter(k=>TOPS[k][3]==='kigu');if(c==='top')return Object.keys(TOPS).filter(k=>TOPS[k][3]!=='kigu');return Object.keys(CLOOK[c])}
+const JOBC={jobT:['top',JOBT],jobB:['bottom',JOBB],jobS:['shoes',JOBS],jobA:['acc',JOBA]},JOBALL=new Set([...JOBT,...JOBB,...JOBS,...JOBA]);
+const fieldOf=c=>c==='kigu'?'top':JOBC[c]?JOBC[c][0]:c;
+function catList(c){if(JOBC[c])return JOBC[c][1];if(c==='kigu')return Object.keys(TOPS).filter(k=>TOPS[k][3]==='kigu');if(c==='top')return Object.keys(TOPS).filter(k=>TOPS[k][3]!=='kigu'&&!JOBALL.has(k));return Object.keys(CLOOK[c]).filter(k=>!JOBALL.has(k))}
 function randomLook(){const pick=(c,ids)=>{const a=ids.filter(k=>owns(c,k));return a[Math.floor(Math.random()*a.length)]||MD[c]};
   for(const c of['hair','hairC','bottom','shoes','acc','eyes','mouth','cheek'])MD[c]=pick(c,Object.keys(CLOOK[c]));
   const kg=catList('kigu').filter(k=>owns('top',k));MD.top=kg.length&&Math.random()<.2?kg[Math.floor(Math.random()*kg.length)]:pick('top',catList('top'))}
@@ -1410,6 +1443,15 @@ function icon(ctx,c,k){g=ctx;g.imageSmoothingEnabled=false;g.clearRect(0,0,32,32
       if(kind==='duffle'){R(10,5,12,3,shade(tc,.8));for(const y of[10,14,18])R(13,y,6,2,'#f6e7c8')}
       if(kind==='xmas'){for(let x=9;x<23;x+=2)R(x,8+((x>>1)%2),2,1,'#fff');for(let i=0;i<5;i++)R(16-i,12+i*2,1+i*2,2,'#2f7a3a');R(15,10,2,2,'#ffd400');R(9,19,14,1,'#fff')}
       if(kind==='turtle'){R(12,1,8,5,shade(tc,.88));for(let x=10;x<22;x+=3)R(x,8,1,13,shade(tc,.9))}
+      if(kind==='camo'){for(const[a,b,k]of[[11,8,0],[17,11,1],[12,15,1],[18,17,0],[14,19,1],[10,12,0]])R(a,b,3,2,k?'#4a5634':'#8a9466')}
+      if(kind==='navyuni'){R(13,5,6,5,'#fff');R(15,5,2,7,'#111');for(const y of[12,16])for(const x of[13,18])R(x,y,1,1,'#e8c05a');R(9,20,14,1,'#e8c05a')}
+      if(kind==='flight'){R(16,5,1,17,'#c9d2df');R(10,8,3,3,'#e4505c');R(18,11,3,2,shade(tc,.8));R(9,17,14,1,shade(tc,.85))}
+      if(kind==='marine'){["##.#.##","#..##.#"].forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='#')R(9+i*2,10+j*2,2,2,'#ffd400')})}
+      if(kind==='coat'){R(14,5,4,17,'#9fc6e8');R(15,5,2,7,'#33415c');R(13,5,1,7,'#ddd');R(18,5,1,7,'#ddd');R(10,13,3,1,'#ccc');R(11,11,1,2,'#5b7fd6')}
+      if(kind==='scrub'){R(13,5,6,2,'#ffdcc2');R(15,7,2,2,'#ffdcc2');R(10,12,4,4,shade(tc,.85))}
+      if(kind==='chef'){R(13,5,6,2,RED);for(const y of[10,14,18])for(const x of[12,19])R(x,y,1,1,'#aaa')}
+      if(kind==='police'){R(15,5,2,10,'#1f2a44');R(19,9,2,3,'#e8c05a');R(9,5,3,2,'#1f2a44');R(20,5,3,2,'#1f2a44');R(9,20,14,1,'#1f2a44')}
+      if(kind==='fire'){R(9,13,14,2,'#e8ff4a');R(9,17,14,2,'#c9c9c9');R(16,5,1,8,'#222');R(5,13,4,2,'#e8ff4a');R(23,13,4,2,'#e8ff4a')}
       if(kind==='hearttee')["##.##","#####",".###.","..#.."].forEach((r,j)=>{for(let i=0;i<5;i++)if(r[i]==='#')R(11+i*2,10+j*2,2,2,RED)})}}
   else if(c==='bottom'){const[,bc,kind]=BOTS[k];const B=(x,y,w,h)=>{R(x-1,y-1,w+2,h+2,shade(bc,.45));R(x,y,w,h,bc)};
     R(15,1,2,1,'#8a6a5a');R(16,2,1,2,'#8a6a5a');R(9,4,14,1,'#8a6a5a');
@@ -1438,6 +1480,13 @@ function fitting(ctx,f){g=ctx;g.imageSmoothingEnabled=false;g.clearRect(0,0,CW,C
   g.drawImage(fs,HX-6+(fitDir==='l'?-3:0),HY-8,28,41,68,62,56,82);
   g=cv.getContext('2d')}
 function roomKind(){return tab==='office'?'office':'home'}
+const LBKEY=KEY+'-look';let LB=[null,null,null,null,null],lbSaving=false;try{const a=JSON.parse(localStorage.getItem(LBKEY));if(Array.isArray(a))for(let i=0;i<5;i++)LB[i]=a[i]||null}catch(e){}
+function lookOf(M){const o={};for(const k of LOOKF)o[k]=M[k];return o}
+function renderLB(){const same=l=>l&&LOOKF.every(k=>(l[k]||'')===(MD[k]||''));
+  $('lbSlots').innerHTML=LB.map((l,i)=>`<button type="button" data-lb="${i}" class="${l?'on':''}" aria-pressed="${!!same(l)}" aria-label="룩 ${i+1}">${l?'<canvas width="18" height="30"></canvas>':'+'}<i>${i+1}</i></button>`).join('');
+  [...$('lbSlots').children].forEach((b,i)=>{const l=LB[i];if(!l)return;const x=b.querySelector('canvas').getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(spriteFB({...MD,...l},'stand',0,false),HX-3,HY-6,18,30,0,0,18,30)});
+  $('lbSave').setAttribute('aria-pressed',String(lbSaving));$('lbSave').closest('.lbook').classList.toggle('saving',lbSaving);
+  $('lbHint').textContent=lbSaving?'저장할 칸을 눌러요':'빈 칸을 누르면 지금 옷이 저장돼요'}
 function renderMini(){
   for(const b of $('mTabs').children)b.setAttribute('aria-pressed',String(b.dataset.t===tab));
   for(const t of['closet','pose','room'])$('t-'+t).hidden=t!==(tab==='office'||tab==='home'?'room':tab);
@@ -1451,7 +1500,7 @@ function renderMini(){
     const fld=fieldOf(cat),ids=catList(cat),pages=Math.max(1,Math.ceil(ids.length/12));cPage=Math.max(0,Math.min(cPage,pages-1));
     $('cItems').innerHTML=ids.slice(cPage*12,cPage*12+12).map(k=>`<button type="button" class="hanger${owns(fld,k)?'':' locked'}" data-k="${k}" aria-pressed="${MD[fld]===k||(pend&&pend.c===fld&&pend.k===k)}"><canvas width="32" height="32"></canvas><span>${nm(CLOOK[fld][k])}</span>${owns(fld,k)?'':`<i class="price">★${priceOf(fld,k)}</i>`}</button>`).join('');
     for(const b of $('cItems').children)icon(b.firstChild.getContext('2d'),fld,b.dataset.k);
-    $('cPg').textContent=(cPage+1)+' / '+pages;$('cPrev').disabled=cPage===0;$('cNext').disabled=cPage>=pages-1;
+    renderLB();$('cPg').textContent=(cPage+1)+' / '+pages;$('cPrev').disabled=cPage===0;$('cNext').disabled=cPage>=pages-1;
   }else if(tab==='pose'){
     const grp=pv==='work'?'work':'after',card=ks=>ks.map(k=>`<button type="button" class="pcard" data-g="${grp}" data-k="${k}" aria-pressed="${MD[grp]===k}">${k==='auto'?'<div class="auto">?</div>':'<canvas width="40" height="34"></canvas>'}<span>${AFTERP[k]}</span></button>`).join('');
     for(const b of $('pSlot').children)b.setAttribute('aria-pressed',String(b.dataset.pv===pv));
@@ -1552,6 +1601,9 @@ $('miniForm').addEventListener('click',e=>{const b=e.target.closest('button');if
   else if(d.skin){MD.skin=d.skin}
   else if(b.id==='cPrev'||b.id==='cNext'){cPage+=b.id==='cNext'?1:-1;renderMini();return}
   else if(b.id==='fitL'||b.id==='fitR'){fitDir=DSEQ[(DSEQ.indexOf(fitDir)+(b.id==='fitR'?1:3))%4];animMini(true);return}
+  else if(b.id==='lbSave'){lbSaving=!lbSaving;renderLB();return}
+  else if(d.lb!=null){const i=+d.lb;if(lbSaving||!LB[i]){LB[i]=lookOf(MD);lbSaving=false;try{localStorage.setItem(LBKEY,JSON.stringify(LB))}catch(e){}toast('룩 '+(i+1)+'에 저장했어요')}
+    else{const l=LB[i];for(const k of LOOKF)if(l[k]!=null&&owns(k,l[k]))MD[k]=l[k];pend=null}renderMini();return}
   else if(b.id==='cRand'){randomLook();pend=null;renderMini();return}
   else if(b.id==='cUndo'){for(const k of LOOKF)MD[k]=S.mini[k];pend=null;renderMini();return}
   else if(b.id==='cApply'){pend=null;S.mini=clone(MD);save();lastScene='';tick();b.textContent='적용했어요 ✓';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent='적용하기'},1600);renderBuy();return}
