@@ -9,6 +9,26 @@ service cloud.firestore {
     function roomDoc(uid) { return /databases/$(db)/documents/rooms/$(uid); }
     // 운영자: Firebase 콘솔에서 admins/{내 uid} 문서를 만들면 모든 방명록 글을 지울 수 있음
     function admin() { return signed() && exists(/databases/$(db)/documents/admins/$(me())); }
+    // 한국 시간 기준 오늘 (예: 20261208)
+    function kday() {
+      let t = request.time + duration.value(9, 'h');
+      return t.year() * 10000 + t.month() * 100 + t.day();
+    }
+    // 방문자 수: 같은 일괄 쓰기에서 오늘 처음 온 방문 기록과 함께 1씩만 올라감
+    function statOk(owner) {
+      let p = /databases/$(db)/documents/rooms/$(owner)/stat/c;
+      let n = getAfter(p).data;
+      let had = exists(p);
+      let ot = had ? get(p).data.total : 0;
+      let od = had ? get(p).data.day : 0;
+      let oy = had ? get(p).data.today : 0;
+      return n.keys().hasOnly(['total', 'today', 'day'])
+        && n.total == ot + 1 && n.day == kday() && n.today == (od == kday() ? oy + 1 : 1);
+    }
+    function freshVisit(owner) {
+      let v = /databases/$(db)/documents/rooms/$(owner)/visits/$(me());
+      return existsAfter(v) && getAfter(v).data.d == kday() && (!exists(v) || get(v).data.d != kday());
+    }
     function okName(n) { return n is string && n.size() >= 2 && n.size() <= 12; }
     function friendOf(owner) { return signed() && exists(/databases/$(db)/documents/friends/$(owner)/f/$(me())); }
     // 방을 볼 수 있음: 공개한 방이거나, 방 주인의 이웃
@@ -70,6 +90,22 @@ service cloud.firestore {
           && roomOpen(owner)
           && !exists(/databases/$(db)/documents/blocks/$(owner)/u/$(me()));
         allow delete: if signed() && (me() == uid || me() == owner);
+      }
+
+      // 방문 기록: 계정당 하루 한 번. 방 주인 본인은 세지 않음
+      match /visits/{v} {
+        allow read: if signed() && (me() == v || me() == owner);
+        allow create, update: if signed() && me() == v && v != owner && roomOpen(owner)
+          && request.resource.data.keys().hasOnly(['d', 'at'])
+          && request.resource.data.d == kday()
+          && request.resource.data.at == request.time
+          && (resource == null || resource.data.d != kday())
+          && statOk(owner);
+      }
+      // TODAY·TOTAL
+      match /stat/{c} {
+        allow read: if roomOpen(owner) || (signed() && me() == owner);
+        allow create, update: if signed() && c == 'c' && me() != owner && freshVisit(owner) && statOk(owner);
       }
 
       // 방명록
