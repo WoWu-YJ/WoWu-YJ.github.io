@@ -62,6 +62,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .livehint{font-size:13px;color:var(--mute);margin-top:6px}
 .cmstat{font:700 12px "Archivo","Noto Sans KR",sans-serif;letter-spacing:.04em;color:var(--mute)}
 .cmstat b{color:var(--ink);font-size:14px;margin-left:2px}.cmstat .st-t{color:#e4002b}.cmstat .sep{margin:0 8px;color:var(--line)}
+.ivhead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:6px 0}
+.ivhead canvas{width:96px;height:96px;image-rendering:pixelated;background:#fff4e6;border-radius:18px;border:2px solid var(--line)}
+.ivhead b{font-size:18px}
+.cmbtns.col{flex-direction:column}.cmbtns.col>*{width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
 .cmempty{color:var(--mute);font-size:14px;padding:6px 0}
 </style>`);
 
@@ -70,6 +74,12 @@ btn.className = 'pill'; btn.type = 'button'; btn.id = 'cmBtn'; btn.textContent =
 { const om = $('openMini'), box = document.createElement('span'); box.className = 'cmrow'; om.before(box); box.append(btn, om); }
 
 document.body.insertAdjacentHTML('beforeend', `
+<div class="wrap" id="ivWrap"><div class="scrim" data-close="iv"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ivTitle">
+    <h2 id="ivTitle">이웃 초대</h2>
+    <div class="cmb" id="ivBody"></div>
+    <div class="btns one"><button type="button" data-close="iv">닫기</button></div>
+  </div></div>
 <div class="wrap" id="vsWrap"><div class="scrim" data-close="vs"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="vsTitle">
     <h2 id="vsTitle">미니룸</h2>
@@ -83,7 +93,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <div class="cmb" id="cmBody"></div>
     <div class="btns one"><button type="button" data-close="cm">닫기</button></div>
   </div></div>`);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeW('vsWrap'); closeW('cmWrap') } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeW('vsWrap'); closeW('cmWrap'); closeW('ivWrap') } });
 
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -115,7 +125,7 @@ function fb() {
         user = u; prof = null; myBlocks = new Map(); myFriends = new Map(); myReqs = [];
         if (u) await loadMe();
         badge(); homeWatch();
-        if (first) { first = false; res() } else { renderCm(); if (VS.uid) loadVisit() }
+        if (first) { first = false; res() } else { renderCm(); if (VS.uid) loadVisit(); if (IV.uid) renderInvite() }
       });
     });
   })();
@@ -329,7 +339,8 @@ async function login() {
     if (EMU) await F.signInAnonymously(auth);
     else await F.signInWithPopup(auth, new F.GoogleAuthProvider());
     await loadMe(); renderCm(); if (VS.uid) loadVisit();
-    if (!prof) openCm(!!VS.uid);
+    if (IV.uid) renderInvite();
+    if (!prof) openCm(!!VS.uid || !!IV.uid);
   } catch (x) { toast(errMsg(x)) }
 }
 async function setName(name) {
@@ -343,12 +354,21 @@ async function setName(name) {
     await pushRoom(!!LS.pub); await loadFriends().catch(() => {}); if (!OWN.unsub) homeWatch();
     toast('닉네임을 저장했어요'); renderCm(); if (VS.uid) loadVisit();
     if (cmBack) { cmBack = false; closeW('cmWrap') }
+    if (IV.uid) renderInvite();
   } catch (x) { toast(errMsg(x)) }
 }
-const link = uid => location.origin + location.pathname + '?room=' + encodeURIComponent(uid);
+const BASE = location.origin + location.pathname;
+const newTok = () => { const a = new Uint8Array(12); crypto.getRandomValues(a); return [...a].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('') };
+async function inviteLink() {
+  if (!LS.tok || LS.tokU !== user.uid) { LS.tok = newTok(); LS.tokU = user.uid; saveLS() }
+  await F.setDoc(F.doc(db, 'invites', user.uid, 't', LS.tok), { name: prof.name, am: look(st().mini), at: F.serverTimestamp() });
+  return BASE + '?invite=' + user.uid + '.' + LS.tok;
+}
 async function share() {
-  const url = link(user.uid), text = `${prof.name}님의 미니룸에 놀러 오세요!`;
-  try { if (navigator.share) { await navigator.share({ title: '나의 미니룸', text, url }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  let url;
+  try { url = await inviteLink() } catch (x) { return toast(errMsg(x)) }
+  const text = `${prof.name}님이 월급미니 이웃 초대를 보냈어요! 링크를 누르면 바로 이웃이 될 수 있어요.`;
+  try { if (navigator.share) { await navigator.share({ title: '월급미니 이웃 초대', text, url }); return } } catch (e) { if (e && e.name === 'AbortError') return }
   try { await navigator.clipboard.writeText(url); toast('링크를 복사했어요') } catch (e) { prompt('이 링크를 복사해 보내 주세요', url) }
 }
 let delStep = 0;
@@ -414,7 +434,7 @@ function renderCm(loading) {
     card(null, h('div', { cls: 'cmline' }, h('h3', { style: 'margin:0' }, '내 방 공개'), sw),
       h('div', { cls: 'hint' }, LS.pub ? '링크를 받은 누구나 내 사무실·우리 집과 방명록을 볼 수 있어요.' : '지금은 이웃만 놀러 올 수 있어요. 켜면 링크를 받은 누구나 볼 수 있어요.'),
       h('div', { cls: 'hint' }, '꾸미기를 저장하면 자동으로 반영돼요. 월급·근무 정보는 올라가지 않아요.'),
-      h('div', { cls: 'cmbtns' }, B('링크 보내기', share, 'pri'), B('내 방 보기', () => openVisit(user.uid)))),
+      h('div', { cls: 'cmbtns' }, B('이웃 초대 링크 보내기', share, 'pri'), B('내 방 보기', () => openVisit(user.uid)))),
     friendsCard(),
     card('내 방명록', gb),
     blocks.length ? card('차단한 사람', h('div', { cls: 'hint' }, '차단한 사람은 내 방명록에 글을 쓸 수 없고, 그 사람 글은 내 화면에서 숨겨져요.'), ...blocks) : null,
@@ -640,12 +660,70 @@ document.addEventListener('visibilitychange', () => {
   else if (VS.rejoin && $('vsWrap').classList.contains('open') && VS.uid === VS.rejoin) { VS.rejoin = null; liveJoin(VS.uid, !!(user && prof && user.uid !== VS.uid)) }
 });
 
+// ---------- 이웃 초대 받기 ----------
+const PKG = 'io.github.wowu_yj.salarycounter', APK = BASE.replace(/[^/]*$/, '') + 'download/wolgeupmini.apk';
+const IN_APP = matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
+const ANDROID = /Android/i.test(navigator.userAgent);
+const IV = { uid: null, tok: null, name: '', am: null, ok: false, web: false };
+async function openInvite(uid, tok) {
+  Object.assign(IV, { uid, tok, name: '', am: null, ok: false, web: IN_APP || Q.has('web') });
+  LS.inv = { uid, tok, at: Date.now() }; saveLS();
+  closeW('vsWrap'); openW('ivWrap');
+  $('ivBody').replaceChildren(h('div', { cls: 'cmempty' }, '초대장을 여는 중…'));
+  if (!CONF || ARTIFACT) return $('ivBody').replaceChildren(h('div', { cls: 'cmempty' }, '앱에서 열어 주세요.'));
+  try { await fb(); const d = await F.getDoc(F.doc(db, 'invites', uid, 't', tok)); if (d.exists()) { IV.ok = true; IV.name = String(d.data().name || '친구').slice(0, 12); IV.am = d.data().am } } catch (e) {}
+  if (user && prof) await loadFriends().catch(() => {});
+  renderInvite();
+}
+// 앱에서 닫으면 초대를 잊고, 브라우저에서 닫으면 하루 동안 기억(앱 설치 뒤 처음 열 때 다시 보여 줌)
+document.addEventListener('click', e => { if (e.target.closest('[data-close=iv]') && (IN_APP || IV.web)) { delete LS.inv; saveLS(); IV.uid = null } });
+function endInvite() { delete LS.inv; saveLS(); IV.uid = null; closeW('ivWrap') }
+function renderInvite() {
+  const box = $('ivBody'); if (!IV.uid) return;
+  if (!IV.ok) { box.replaceChildren(h('div', { cls: 'cmempty' }, '없어졌거나 잘못된 초대 링크예요.'), h('div', { cls: 'cmbtns' }, B('닫기', endInvite, 'ghost'))); return }
+  const fc = face(IV.am);
+  const head = h('div', { cls: 'ivhead' }, fc, h('b', null, `${IV.name}님이 이웃 초대를 보냈어요`), h('div', { cls: 'hint' }, '이웃이 되면 서로의 집과 사무실에 놀러 가고, 미니미로 같이 있을 수 있어요.'));
+  const out = [head];
+  if (!IV.web && ANDROID) {
+    const path = 'wowu-yj.github.io' + location.pathname + '?invite=' + IV.uid + '.' + IV.tok;
+    const fall = BASE + '?invite=' + IV.uid + '.' + IV.tok + '&noapp=1';
+    const intent = `intent://${path}#Intent;scheme=https;package=${PKG};S.browser_fallback_url=${encodeURIComponent(fall)};end`;
+    if (!Q.has('noapp')) out.push(h('div', { cls: 'cmbtns col' }, h('a', { cls: 'cmbtn pri', href: intent }, '월급미니 앱에서 열기')));
+    else out.push(h('div', { cls: 'hint', style: 'text-align:center' }, '휴대폰에 월급미니 앱이 없어요. 앱을 받아 설치한 뒤 이 초대 링크를 다시 눌러 주세요.'));
+    out.push(h('div', { cls: 'cmbtns col' }, h('a', { cls: 'cmbtn' + (Q.has('noapp') ? ' pri' : ''), href: APK, download: 'wolgeupmini.apk' }, '월급미니 앱 받기'),
+      B('앱 없이 웹에서 바로 수락', () => { IV.web = true; renderInvite() }, 'ghost')));
+    box.replaceChildren(...out); return;
+  }
+  if (!user) out.push(h('div', { cls: 'cmbtns col' }, B('Google로 로그인하고 수락하기', login, 'pri')));
+  else if (!prof) out.push(h('div', { cls: 'cmbtns col' }, B('닉네임 정하고 수락하기', () => openCm(true), 'pri')));
+  else if (user.uid === IV.uid) out.push(h('div', { cls: 'cmempty', style: 'text-align:center' }, '내가 보낸 초대 링크예요. 친구에게 보내 주세요!'), h('div', { cls: 'cmbtns col' }, B('닫기', endInvite, 'ghost')));
+  else if (myFriends.has(IV.uid)) out.push(h('div', { cls: 'cmempty', style: 'text-align:center' }, '이미 이웃이에요!'), h('div', { cls: 'cmbtns col' }, B('놀러 가기', () => { const u = IV.uid; endInvite(); openVisit(u) }, 'pri')));
+  else out.push(h('div', { cls: 'cmbtns col' }, B('수락하고 이웃 되기', acceptInvite, 'pri'), B('방 먼저 구경하기', () => { closeW('ivWrap'); openVisit(IV.uid) }), B('거절', () => { endInvite(); toast('초대를 거절했어요') }, 'ghost')));
+  box.replaceChildren(...out);
+}
+async function acceptInvite(ev) {
+  if (ev && ev.currentTarget) ev.currentTarget.disabled = true;
+  try {
+    const bt = F.writeBatch(db);
+    bt.set(F.doc(db, 'friends', user.uid, 'f', IV.uid), { name: IV.name, at: F.serverTimestamp(), tok: IV.tok });
+    bt.set(F.doc(db, 'friends', IV.uid, 'f', user.uid), { name: prof.name, at: F.serverTimestamp(), tok: IV.tok });
+    bt.delete(F.doc(db, 'reqs', user.uid, 'r', IV.uid)); bt.delete(F.doc(db, 'reqs', IV.uid, 'r', user.uid));
+    await bt.commit();
+    const u = IV.uid, nm = IV.name; endInvite(); toast(`${nm}님과 이웃이 됐어요!`);
+    await loadFriends().catch(() => {}); openVisit(u);
+  } catch (x) { toast((x.code || '').includes('permission') ? '이 초대로는 이웃이 될 수 없어요' : errMsg(x)); renderInvite() }
+}
+
 // 링크로 들어왔을 때
-const roomQ = Q.get('room');
+const invQ = Q.get('invite'), mInv = invQ && /^([\w-]{6,64})\.([a-z0-9]{10,40})$/.exec(invQ);
+if (mInv || Q.get('room')) try { history.replaceState(history.state, '', location.pathname + (EMU ? '?emu' : '')) } catch (e) {}
+if (mInv) setTimeout(() => openInvite(mInv[1], mInv[2]), 50);
+else if (IN_APP && LS.inv && LS.inv.uid && Date.now() - (LS.inv.at || 0) < 864e5 && !Q.get('room')) setTimeout(() => openInvite(LS.inv.uid, LS.inv.tok), 50);
+const roomQ = mInv ? null : Q.get('room');
 if (roomQ && /^[\w-]{6,64}$/.test(roomQ)) {
   try { history.replaceState(history.state, '', location.pathname + (EMU ? '?emu' : '')) } catch (e) {}
   setTimeout(() => openVisit(roomQ), 50);
 }
 autoSync(1500);
-window.SCcm = { openVisit, openCm };
+window.SCcm = { openVisit, openCm, openInvite };
 }
