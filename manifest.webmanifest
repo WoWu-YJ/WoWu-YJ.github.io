@@ -1,7 +1,7 @@
 {
-  "name": "월급 카운터",
-  "short_name": "월급카운터",
-  "description": "하루 8시간 기준으로 오늘 번 돈이 초 단위로 올라가는 월급 카운터",
+  "name": "월급미니",
+  "short_name": "월급미니",
+  "description": "하루 8시간 기준으로 오늘 번 돈이 초 단위로 올라가고, 미니미 방을 꾸미는 월급미니",
   "lang": "ko",
   "start_url": "./index.html",
   "scope": "./",
