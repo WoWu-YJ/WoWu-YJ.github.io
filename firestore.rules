@@ -10,8 +10,10 @@ service cloud.firestore {
     // 운영자: Firebase 콘솔에서 admins/{내 uid} 문서를 만들면 모든 방명록 글을 지울 수 있음
     function admin() { return signed() && exists(/databases/$(db)/documents/admins/$(me())); }
     function okName(n) { return n is string && n.size() >= 2 && n.size() <= 12; }
+    function friendOf(owner) { return signed() && exists(/databases/$(db)/documents/friends/$(owner)/f/$(me())); }
+    // 방을 볼 수 있음: 공개한 방이거나, 방 주인의 일촌
     function roomOpen(owner) {
-      return exists(roomDoc(owner)) && get(roomDoc(owner)).data.pub == true;
+      return exists(roomDoc(owner)) && (get(roomDoc(owner)).data.pub == true || friendOf(owner));
     }
 
     // 닉네임과 마지막 글쓴 시각(도배 방지)
@@ -40,7 +42,7 @@ service cloud.firestore {
 
     // 공개한 방: 닉네임, 미니미, 방 꾸미기, 오늘의 기분
     match /rooms/{owner} {
-      allow read: if resource.data.pub == true || (signed() && me() == owner);
+      allow read: if resource.data.pub == true || (signed() && me() == owner) || friendOf(owner);
       allow create, update: if signed() && me() == owner
         && request.resource.data.keys().hasOnly(['name', 'pub', 'mini', 'mood', 'at'])
         && okName(request.resource.data.name)
@@ -91,6 +93,32 @@ service cloud.firestore {
           allow read: if admin();
         }
       }
+    }
+
+    // 일촌 신청: reqs/{받는 사람}/r/{보낸 사람}
+    match /reqs/{to}/r/{from} {
+      allow read, delete: if signed() && (me() == to || me() == from);
+      allow create: if signed() && me() == from && from != to
+        && request.resource.data.keys().hasOnly(['name', 'am', 'at'])
+        && request.resource.data.name == get(userDoc(me())).data.name
+        && request.resource.data.am is map
+        && request.resource.data.am.size() <= 12
+        && request.resource.data.at == request.time
+        && !exists(/databases/$(db)/documents/blocks/$(to)/u/$(from))
+        && !exists(/databases/$(db)/documents/friends/$(to)/f/$(from));
+    }
+
+    // 일촌: friends/{나}/f/{일촌}. 받은 신청을 수락할 때 양쪽 문서를 한 번에 만듦
+    match /friends/{a}/f/{b} {
+      allow read: if signed() && me() == a;
+      allow delete: if signed() && (me() == a || me() == b);
+      allow create: if signed() && a != b && (me() == a || me() == b)
+        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 12
+        && request.resource.data.at == request.time
+        && exists(/databases/$(db)/documents/reqs/$(me())/r/$(me() == a ? b : a))
+        && existsAfter(/databases/$(db)/documents/friends/$(b)/f/$(a));
     }
 
     // 차단 목록: 내 방명록에 글을 못 쓰게 하고, 내 화면에서 그 사람 글을 숨김
