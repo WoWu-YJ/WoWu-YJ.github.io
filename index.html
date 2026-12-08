@@ -1174,6 +1174,7 @@ $('bgmBtn').addEventListener('click',()=>bgmSet(!bgmOn));bgmLabel();
 if(bgmOn){const kick=()=>{document.removeEventListener('pointerdown',kick,true);if(bgmOn&&!BG.t)bgmSet(true)};document.addEventListener('pointerdown',kick,true)}
 document.addEventListener('visibilitychange',()=>{if(!BG.ac||!bgmOn)return;if(document.hidden)BG.ac.suspend();else BG.ac.resume()});
 // ===== 방 사진 저장 =====
+let DLS=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DLS=d}).catch(()=>{})}catch(e){}
 $('shotBtn').addEventListener('click',()=>{lastScene='';tick();const Z=4,W=CW*Z,H=CH*Z+72,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
   x.fillStyle='#fff8ee';x.fillRect(0,0,W,H);x.drawImage(cv,0,0,CW,CH,0,0,W,CH*Z);
   const say=cv._kind&&(S.mini.rooms[cv._kind].say||'').trim(),b=cv._meB;
@@ -1186,7 +1187,7 @@ $('shotBtn').addEventListener('click',()=>{lastScene='';tick();const Z=4,W=CW*Z,
   x.textAlign='right';x.fillStyle='#9a8a80';x.font='600 18px "Noto Sans KR",sans-serif';x.fillText(now.getFullYear()+'.'+p2(now.getMonth()+1)+'.'+p2(now.getDate())+' 나의 미니룸',W-20,CH*Z+38);
   const name='miniroom-'+dkey(now)+'.png',dl=blob=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
   c.toBlob(blob=>{if(!blob)return;let f=null;try{f=new File([blob],name,{type:'image/png'})}catch(e){}
-    if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'나의 미니룸'}).catch(()=>{});else dl(blob);
+    if(DLS)DLS.save({filename:name,data:blob}).catch(()=>{});else if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'나의 미니룸'}).catch(()=>{});else dl(blob);
     const t=$('shotTxt');t.textContent='저장했어요';setTimeout(()=>t.textContent='방 사진 저장',2000)},'image/png')});
 renderSeg();layout();tick();setInterval(tick,100);
 if(!S.ok)openSet();
