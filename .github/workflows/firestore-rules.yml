@@ -1,0 +1,36 @@
+# firestore.rules 가 main 에 올라가면 Firebase 에 보안 규칙을 자동으로 게시합니다.
+# 저장소 Settings > Secrets and variables > Actions 에 FIREBASE_SERVICE_ACCOUNT(서비스 계정 JSON 키)가 있어야 합니다.
+name: Firestore 규칙 자동 게시
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules, firebase.json, .github/workflows/firestore-rules.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy-rules:
+    runs-on: ubuntu-latest
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - name: 키가 없으면 건너뛰기
+        if: env.SA == ''
+        run: echo "::warning::FIREBASE_SERVICE_ACCOUNT 비밀값이 없어 규칙 게시를 건너뜁니다."
+      - uses: actions/checkout@v4
+        if: env.SA != ''
+      - uses: actions/setup-node@v4
+        if: env.SA != ''
+        with:
+          node-version: 22
+      - name: 서비스 계정 키 준비
+        if: env.SA != ''
+        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      - name: 규칙 게시
+        if: env.SA != ''
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx --yes firebase-tools@15 deploy --only firestore:rules --project pjt-1-15d34 --non-interactive
+      - name: 키 지우기
+        if: always() && env.SA != ''
+        run: rm -f "$RUNNER_TEMP/sa.json"
