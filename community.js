@@ -129,10 +129,10 @@ async function loadMe() {
   } catch (e) { prof = null }
 }
 
-// 일촌과 받은 신청. 일촌 이름·모습은 그 사람 방 문서에서 최신으로 가져옴
+// 이웃과 받은 신청. 이웃 이름·모습은 그 사람 방 문서에서 최신으로 가져옴
 async function loadFriends() {
   const [fs, rs] = await Promise.all([F.getDocs(F.collection(db, 'friends', user.uid, 'f')), F.getDocs(F.query(F.collection(db, 'reqs', user.uid, 'r'), F.limit(50)))]);
-  const m = new Map(fs.docs.map(d => [d.id, { name: d.data().name || '일촌', am: null }]));
+  const m = new Map(fs.docs.map(d => [d.id, { name: d.data().name || '친구', am: null }]));
   await Promise.all([...m.keys()].slice(0, 100).map(async id => {
     try { const r = await F.getDoc(F.doc(db, 'rooms', id)); if (r.exists()) { const v = r.data(); m.get(id).name = String(v.name || m.get(id).name).slice(0, 12); m.get(id).am = v.mini } } catch (e) {}
   }));
@@ -140,22 +140,22 @@ async function loadFriends() {
   myReqs = rs.docs.filter(d => !myBlocks.has(d.id)).map(d => ({ id: d.id, ...d.data() }));
   badge();
 }
-function badge() { const n = user && prof ? myReqs.length : 0; btn.textContent = n ? `방명록 ${n}` : '방명록'; btn.title = n ? `일촌 신청 ${n}건` : ''; btn.classList.toggle('cmnew', n > 0) }
+function badge() { const n = user && prof ? myReqs.length : 0; btn.textContent = n ? `방명록 ${n}` : '방명록'; btn.title = n ? `이웃 신청 ${n}건` : ''; btn.classList.toggle('cmnew', n > 0) }
 async function sendReq(to) {
   try {
     await F.setDoc(F.doc(db, 'reqs', to, 'r', user.uid), { name: prof.name, am: look(st().mini), at: F.serverTimestamp() });
-    toast('일촌 신청을 보냈어요');
-  } catch (x) { toast((x.code || '').includes('permission') ? '지금은 일촌 신청을 보낼 수 없어요' : errMsg(x)) }
+    toast('이웃 신청을 보냈어요');
+  } catch (x) { toast((x.code || '').includes('permission') ? '지금은 이웃 신청을 보낼 수 없어요' : errMsg(x)) }
 }
 async function cancelReq(to) { try { await F.deleteDoc(F.doc(db, 'reqs', to, 'r', user.uid)); toast('신청을 취소했어요') } catch (x) { toast(errMsg(x)) } }
 async function accept(q) {
   try {
     const bt = F.writeBatch(db);
-    bt.set(F.doc(db, 'friends', user.uid, 'f', q.id), { name: String(q.name || '일촌').slice(0, 12), at: F.serverTimestamp() });
+    bt.set(F.doc(db, 'friends', user.uid, 'f', q.id), { name: String(q.name || '친구').slice(0, 12), at: F.serverTimestamp() });
     bt.set(F.doc(db, 'friends', q.id, 'f', user.uid), { name: prof.name, at: F.serverTimestamp() });
     bt.delete(F.doc(db, 'reqs', user.uid, 'r', q.id));
     bt.delete(F.doc(db, 'reqs', q.id, 'r', user.uid));
-    await bt.commit(); toast(`${q.name || '이웃'}님과 일촌이 됐어요!`);
+    await bt.commit(); toast(`${q.name || '친구'}님과 이웃이 됐어요!`);
   } catch (x) { toast(errMsg(x)) }
   await loadFriends().catch(() => {}); renderCm(); if (VS.uid) loadVisit();
 }
@@ -164,7 +164,7 @@ async function unfriend(id) {
   try {
     const bt = F.writeBatch(db);
     bt.delete(F.doc(db, 'friends', user.uid, 'f', id)); bt.delete(F.doc(db, 'friends', id, 'f', user.uid));
-    await bt.commit(); myFriends.delete(id); toast('일촌을 끊었어요');
+    await bt.commit(); myFriends.delete(id); toast('이웃을 끊었어요');
   } catch (x) { toast(errMsg(x)) }
   renderCm(); if (VS.uid) loadVisit();
 }
@@ -243,7 +243,7 @@ function entryEl(owner, e, reload) {
   const hidden = e.rc >= 3 && !myRoom && !mine;
   const act = h('div', { cls: 'act' });
   const body = h('div', null,
-    h('div', null, h('span', { cls: 'nm' }, e.name || '이웃'), h('span', { cls: 'tm' }, fmt(e.at))),
+    h('div', null, h('span', { cls: 'nm' }, e.name || '친구'), h('span', { cls: 'tm' }, fmt(e.at))),
     h('div', { cls: 'tx' + (hidden ? ' hid' : '') }, hidden ? '신고가 많아 가려진 글이에요' : e.text),
     myRoom && e.rc > 0 && !mine ? h('div', { cls: 'hint' }, `신고 ${e.rc}건`) : null, act);
   if (user && prof) {
@@ -397,14 +397,14 @@ function renderCm(loading) {
     renderCm();
   });
   const gb = h('div', { cls: 'gb' }, h('div', { cls: 'cmempty' }, '불러오는 중…'));
-  const blocks = [...myBlocks].map(([uid, nm]) => h('div', { cls: 'cmline' }, h('span', null, nm || '이웃'), B('차단 풀기', async () => {
+  const blocks = [...myBlocks].map(([uid, nm]) => h('div', { cls: 'cmline' }, h('span', null, nm || '친구'), B('차단 풀기', async () => {
     try { await F.deleteDoc(F.doc(db, 'blocks', user.uid, 'u', uid)); myBlocks.delete(uid); renderCm() } catch (x) { toast(errMsg(x)) }
   }, 'sm ghost')));
   const delB = B('탈퇴하기', ev => delAccount(ev.currentTarget), 'sm ghost');
   box.replaceChildren(...[
     card(null, nameRow),
     card(null, h('div', { cls: 'cmline' }, h('h3', { style: 'margin:0' }, '내 방 공개'), sw),
-      h('div', { cls: 'hint' }, LS.pub ? '링크를 받은 누구나 내 사무실·우리 집과 방명록을 볼 수 있어요.' : '지금은 일촌만 놀러 올 수 있어요. 켜면 링크를 받은 누구나 볼 수 있어요.'),
+      h('div', { cls: 'hint' }, LS.pub ? '링크를 받은 누구나 내 사무실·우리 집과 방명록을 볼 수 있어요.' : '지금은 이웃만 놀러 올 수 있어요. 켜면 링크를 받은 누구나 볼 수 있어요.'),
       h('div', { cls: 'hint' }, '꾸미기를 저장하면 자동으로 반영돼요. 월급·근무 정보는 올라가지 않아요.'),
       h('div', { cls: 'cmbtns' }, B('링크 보내기', share, 'pri'), B('내 방 보기', () => openVisit(user.uid)))),
     friendsCard(),
@@ -415,37 +415,37 @@ function renderCm(loading) {
 }
 btn.addEventListener('click', () => openCm());
 
-// 일촌 카드: 받은 신청 + 일촌 목록
+// 이웃 카드: 받은 신청 + 이웃 목록
 const who = (am, name, ...acts) => h('div', { cls: 'gbe' }, face(am), h('div', null, h('div', { cls: 'nm' }, name), h('div', { cls: 'act' }, ...acts)));
 function friendsCard() {
-  const reqs = myReqs.map(q => who(q.am, (q.name || '이웃') + '님이 일촌을 신청했어요',
+  const reqs = myReqs.map(q => who(q.am, (q.name || '친구') + '님이 이웃을 신청했어요',
     B('수락', ev => { ev.currentTarget.disabled = true; accept(q) }, 'sm pri'), B('방 보기', () => openVisit(q.id), 'sm'), B('거절', () => decline(q), 'sm ghost')));
   const fr = [...myFriends].map(([id, f]) => {
     let step = 0;
     const cut = B('끊기', ev => { if (!step) { step = 1; ev.currentTarget.textContent = '정말 끊을까요?'; return } unfriend(id) }, 'sm ghost');
     return who(f.am, f.name, B('놀러가기', () => openVisit(id), 'sm pri'), cut);
   });
-  return card(`내 일촌 ${myFriends.size ? myFriends.size + '명' : ''}`,
+  return card(`내 이웃 ${myFriends.size ? myFriends.size + '명' : ''}`,
     reqs.length ? h('div', { cls: 'gb' }, ...reqs) : null,
-    fr.length ? h('div', { cls: 'gb' }, ...fr) : h('div', { cls: 'cmempty' }, '아직 일촌이 없어요. 링크를 보내면 친구가 내 방에서 일촌 신청을 할 수 있어요.'));
+    fr.length ? h('div', { cls: 'gb' }, ...fr) : h('div', { cls: 'cmempty' }, '아직 이웃이 없어요. 링크를 보내면 친구가 내 방에서 이웃 신청을 할 수 있어요.'));
 }
-// 방문한 방의 일촌 상태 줄
+// 방문한 방의 이웃 상태 줄
 async function relRow(uid) {
   const row = h('div', { cls: 'cmbtns', style: 'margin-top:0' });
   if (!user || !prof || user.uid === uid) return null;
-  if (myFriends.has(uid)) { row.append(h('span', { cls: 'cmtag' }, '♥ 일촌')); return row }
+  if (myFriends.has(uid)) { row.append(h('span', { cls: 'cmtag' }, '♥ 이웃')); return row }
   const q = myReqs.find(r => r.id === uid);
-  if (q) { row.append(B('일촌 수락', () => accept(q), 'sm pri'), h('span', { cls: 'hint' }, '나에게 일촌을 신청했어요')); return row }
+  if (q) { row.append(B('이웃 수락', () => accept(q), 'sm pri'), h('span', { cls: 'hint' }, '나에게 이웃을 신청했어요')); return row }
   let sent = false;
   try { sent = (await F.getDoc(F.doc(db, 'reqs', uid, 'r', user.uid))).exists() } catch (e) {}
-  if (sent) row.append(h('span', { cls: 'hint' }, '일촌 신청을 보냈어요'), B('취소', async () => { await cancelReq(uid); loadVisit() }, 'sm ghost'));
-  else row.append(B('일촌 신청', async ev => { ev.currentTarget.disabled = true; await sendReq(uid); loadVisit() }, 'sm pri'));
+  if (sent) row.append(h('span', { cls: 'hint' }, '이웃 신청을 보냈어요'), B('취소', async () => { await cancelReq(uid); loadVisit() }, 'sm ghost'));
+  else row.append(B('이웃 신청', async ev => { ev.currentTarget.disabled = true; await sendReq(uid); loadVisit() }, 'sm pri'));
   return row;
 }
 function hopRow(cur) {
   const list = [...myFriends].filter(([id]) => id !== cur).slice(0, 30);
   if (!list.length) return null;
-  return card('다른 일촌 방으로', h('div', { cls: 'cmbtns' }, ...list.map(([id, f]) => B(f.name, () => openVisit(id), 'sm'))));
+  return card('다른 이웃 방으로', h('div', { cls: 'cmbtns' }, ...list.map(([id, f]) => B(f.name, () => openVisit(id), 'sm'))));
 }
 
 // ---------- 놀러 간 방 ----------
@@ -468,13 +468,13 @@ async function loadVisit() {
   if (VS.uid !== uid) return;
   if (!d || !d.exists()) {
     $('vsTitle').textContent = '미니룸';
-    body.replaceChildren(...[h('div', { cls: 'cmempty' }, user ? '일촌만 볼 수 있는 방이에요. 일촌 신청을 해 보세요.' : '비공개 방이에요. 로그인하면 일촌 신청을 할 수 있어요.'),
+    body.replaceChildren(...[h('div', { cls: 'cmempty' }, user ? '이웃만 볼 수 있는 방이에요. 이웃 신청을 해 보세요.' : '비공개 방이에요. 로그인하면 이웃 신청을 할 수 있어요.'),
       rel, !user ? h('div', { cls: 'cmbtns' }, B('Google로 로그인', login, 'pri')) : null, hopRow(uid)].filter(Boolean));
     return;
   }
   const R = d.data(), M = unpack(R.mini), mood = R.mood && MOODS[R.mood.e] ? R.mood : null;
   VS.M = M;
-  $('vsTitle').textContent = `${String(R.name || '이웃').slice(0, 12)}님의 미니룸`;
+  $('vsTitle').textContent = `${String(R.name || '친구').slice(0, 12)}님의 미니룸`;
   const cv = h('canvas', { cls: 'scene', width: CW, height: CH, role: 'img', 'aria-label': '이웃의 방 그림' });
   const seg = h('div', { cls: 'seg', role: 'group', 'aria-label': '방 고르기', style: 'grid-template-columns:1fr 1fr' });
   for (const [k, t] of [['home', '우리 집'], ['office', '사무실']]) seg.append(h('button', { type: 'button', 'data-k': k, 'aria-pressed': String(VS.kind === k), on: { click: () => { VS.kind = k; for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.k === k)) } } }, t));
