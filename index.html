@@ -161,6 +161,7 @@ h2 .candy{float:right;margin-top:4px}
 .scard[aria-pressed=true]{border-color:#ff8fab;box-shadow:0 0 0 2px #ffe3ea}
 .spage{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:10px;font:700 15px "Archivo",sans-serif}
 .spage button{min-width:44px;min-height:44px;border:0;background:transparent;font-size:20px;color:var(--ink);cursor:pointer}.spage button:disabled{opacity:.3;cursor:default}
+.vsel{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}.vsel button{min-height:30px;padding:0 12px;border-radius:15px;border:1.5px solid var(--line);background:transparent;color:var(--mute);font:600 12px "Noto Sans KR",sans-serif}.vsel button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}.land .vsel{display:none}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
 .mrow span{font-size:14px;color:var(--mute)}
 .mrow .pill{min-height:40px;font-size:13px}
@@ -236,6 +237,7 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
     <div class="clock" aria-hidden="true"><div class="t" id="clk">00:00<span>00</span></div><div class="dt" id="clkDate"></div></div>
     <button class="today" id="moodBtn" type="button"><b>TODAY IS</b><span id="moodE"></span><span id="moodT"></span><i id="moodMsg"></i></button>
     <canvas class="scene" id="scene" width="192" height="160" role="img" aria-label="미니미가 있는 방 도트 그림"></canvas>
+    <div class="vsel" id="viewSel" role="group" aria-label="방 고르기"><button type="button" data-v="auto">자동</button><button type="button" data-v="office">사무실</button><button type="button" data-v="home">우리 집</button></div>
     <div class="mrow"><span id="mState">미니미</span><button class="pill" id="openMini" type="button">미니미 꾸미기</button></div>
     <div class="mrow"><span class="candyBal candy" title="별사탕"></span><span class="tl"><button class="pill" id="bgmBtn" type="button" aria-pressed="false"><span aria-hidden="true">♪</span><span id="bgmTxt">음악 켜기</span></button><button class="pill" id="shotBtn" type="button"><span id="shotTxt">방 사진 저장</span></button></span></div>
   </div>
@@ -1142,16 +1144,17 @@ function afterPose(M,now){let a=M.after||'game';if(a==='auto'){const K=AUTOP;a=K
 const GUESTS={office:[],home:[]};let curGuests=null;
 function paint(ctx,key,now,M,f,opt={}){g=ctx;curGuests=opt.guests||null;g.imageSmoothingEnabled=false;g.clearRect(0,0,CW,CH);
   if(key==='work'||key==='ot')scene('office',M,M.work||'type',f,{now,night:key==='ot',sel:opt.sel});
-  else if(key==='before')scene('office',M,'',f,{now,empty:true,sel:opt.sel});
   else if(key==='office')scene('office',M,opt.pose||M.work||'type',f,{now,sel:opt.sel});
   else if(key==='stand')scene('home',M,'stand',f,{now});
   else scene('home',M,opt.pose||afterPose(M,now),f,{now,sel:opt.sel});
   curGuests=null;g=cv.getContext('2d')}
-let lastScene='';
+let lastScene='';let VIEW='auto';try{VIEW=localStorage.getItem('salary-counter-v1-view')||'auto'}catch(e){}
+function syncView(){document.querySelectorAll('#viewSel button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===VIEW)))}
+syncView();$('viewSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;try{localStorage.setItem('salary-counter-v1-view',VIEW)}catch(e){}syncView();lastScene='';if(typeof tick==='function')tick()});
 function drawScene(key,now){const f=Math.floor(now.getTime()/500)%2,M=S.mini;
   const sig=key+Math.floor(now.getTime()/250)+skyOf(now.getHours())+JSON.stringify(M);if(sig===lastScene)return;lastScene=sig;
-  paint(cv.getContext('2d'),key,now,M,f);placeSay(cv,key==='work'||key==='ot'||key==='before'?'office':'home',M,key!=='before');
-  const a=key==='work'?POSES[M.work]+' 중':key==='ot'?'야근 중… '+POSES[M.work]:key==='before'?'아직 출근 전':AFTERP[afterPose(M,now)]+' 중';
+  paint(cv.getContext('2d'),key,now,M,f);placeSay(cv,key==='work'||key==='ot'||key==='office'?'office':'home',M,true);
+  const a=key==='work'||key==='office'?POSES[M.work||'type']+' 중':key==='ot'?'야근 중… '+POSES[M.work]:(key==='before'?'출근 전 · ':'')+AFTERP[afterPose(M,now)]+' 중';
   $('mState').textContent='미니미 · '+a}
 
 const DEF={salary:2800000,start:'09:00',end:'17:00',days:[1,2,3,4,5],payday:25,mini:migMini(null)};
@@ -1230,7 +1233,9 @@ function tick(){
   else if(done)txt='퇴근 완료';
   else{txt='근무 중 · 돈이 쌓이는 중';on=true}
   $('status').className='status'+(on?' on':'');$('stText').textContent=txt;
-  drawScene(o.act?'ot':!work||done?'after':nowMin<st?'before':'work',now);
+  let vk=o.act?'ot':!work||done?'after':nowMin<st?'before':'work';
+  if(VIEW==='office'&&(vk==='after'||vk==='before'))vk='office';else if(VIEW==='home'&&(vk==='work'||vk==='ot'))vk='after';
+  drawScene(vk,now);
   if($('miniWrap').classList.contains('open'))animMini(false);
   document.body.classList.toggle('done',done&&!o.act);
   if(done&&!o.act)$('partyTxt').textContent='오늘도 버텼다! '+won(todayBase+o.amt)+' 챙겨서 집으로 가요.';
@@ -1271,13 +1276,16 @@ let popSkip=0,backT=0;
 function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true},2000)}
 const openW=id=>{const el=$(id);if(el.classList.contains('open'))return;el.classList.add('open');try{history.pushState({w:id},'')}catch(e){}};
 const closeW=(id,pop)=>{const el=$(id);if(!el.classList.contains('open'))return;el.classList.remove('open');if(!pop&&history.state&&history.state.w===id){popSkip++;history.back()}};
-try{if(!history.state||!history.state.app){history.replaceState({app:'base'},'');history.pushState({app:'main'},'')}}catch(e){}
+try{if(!history.state)history.replaceState({app:'base'},'')}catch(e){}
+function armBack(){try{const st=history.state;if(!st||st.app==='base')history.pushState({app:'main'},'')}catch(e){}}
+for(const ev of['pointerdown','keydown','touchstart'])addEventListener(ev,armBack,{capture:true,passive:true});
 addEventListener('popstate',()=>{if(popSkip){popSkip--;return}
   if(desk){exitDesk(true);return}
   const op=[...document.querySelectorAll('.wrap.open')].filter(w=>!(w.id==='setWrap'&&!S.ok));
   if(op.length){closeW(op[op.length-1].id,true);return}
+  if(history.state&&history.state.app==='main')return;
   if(Date.now()-backT<2000){history.back();return}
-  backT=Date.now();toast('뒤로 버튼을 한 번 더 누르면 앱이 꺼져요');try{history.pushState({app:'main'},'')}catch(e){}});
+  backT=Date.now();toast('뒤로 버튼을 한 번 더 누르면 앱이 꺼져요');clearTimeout(armBack.t);armBack.t=setTimeout(armBack,2000)});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(!c)return;if(c.dataset.close==='set'){if(S.ok)closeW('setWrap')}else closeW(c.dataset.close+'Wrap')});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;closeW('otWrap');closeW('miniWrap');if(S.ok)closeW('setWrap')});
 
