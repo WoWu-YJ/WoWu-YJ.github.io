@@ -111,6 +111,7 @@ const B = (text, on, cls = '', extra = {}) => h('button', { type: 'button', cls:
 const card = (title, ...kids) => h('div', { cls: 'cmcard' }, title ? h('h3', null, title) : null, ...kids);
 
 // ---------- 서버 ----------
+let GUESTING = false;
 let F = null, auth = null, db = null, user = null, prof = null, ready = null, myBlocks = new Map(), myFriends = new Map(), myReqs = [];
 function fb() {
   if (ready) return ready;
@@ -122,6 +123,7 @@ function fb() {
     await new Promise(res => {
       let first = true;
       F.onAuthStateChanged(auth, async u => {
+        if (GUESTING && !first) { user = u; return }
         user = u; prof = null; myBlocks = new Map(); myFriends = new Map(); myReqs = [];
         if (u) await loadMe();
         badge(); homeWatch();
@@ -305,7 +307,7 @@ async function gbBox(owner, box) {
   } catch (x) { box.replaceChildren(h('div', { cls: 'cmempty' }, (x.code || '').includes('permission') ? '이 방명록은 볼 수 없어요' : errMsg(x))) }
 }
 function writeBox(owner, after) {
-  if (!user) return h('div', { cls: 'gbw' }, B('로그인하고 방명록 남기기', login, 'pri'));
+  if (!user) return h('div', { cls: 'gbw' }, B('게스트로 시작하고 방명록 남기기', login, 'pri'));
   if (!prof) return h('div', { cls: 'gbw' }, B('닉네임 정하고 방명록 남기기', () => openCm(true), 'pri'));
   const ta = h('textarea', { maxlength: '100', placeholder: '따뜻한 한마디를 남겨 주세요 (100자)' });
   const cnt = h('span', { cls: 'hint' }, '0/100');
@@ -332,17 +334,59 @@ function writeBox(owner, after) {
 }
 
 // ---------- 로그인 ----------
-async function login() {
+// 로그인 방법: 지금은 Google, 카카오·네이버는 나중에 여기에 추가
+const PROVIDERS = [
+  { id: 'google', name: 'Google', ready: true, mk: () => new F.GoogleAuthProvider() },
+  { id: 'kakao', name: '카카오', ready: false },
+  { id: 'naver', name: '네이버', ready: false },
+];
+const provName = u => { const p = u && u.providerData && u.providerData[0]; return p ? ({ 'google.com': 'Google' }[p.providerId] || p.providerId) : '' };
+function authButtons(label) {
+  return h('div', { cls: 'cmbtns col' }, ...PROVIDERS.map(p => p.ready
+    ? B(`${p.name}로 ${label}`, () => signInWith(p), 'pri')
+    : B(`${p.name}로 ${label} (준비 중)`, () => {}, 'ghost', { disabled: true })));
+}
+const afterAuth = async () => { await loadMe(); homeWatch(); renderCm(); if (VS.uid) loadVisit(); if (IV.uid) renderInvite() };
+// 게스트: 처음엔 익명 계정으로 바로 시작(닉네임 자동), 나중에 회원가입하면 같은 계정에 연결돼 방·이웃이 그대로 남음
+async function startGuest(quiet) {
+  if (!CONF || ARTIFACT) return false;
+  try {
+    await fb();
+    if (user) return true;
+    GUESTING = true;
+    const name = '손님' + String(Math.floor(1000 + Math.random() * 9000));
+    try { await F.signInAnonymously(auth); user = auth.currentUser; await F.setDoc(F.doc(db, 'users', user.uid), { name, at: F.serverTimestamp() }) } finally { GUESTING = false }
+    LS.noGuest = false; saveLS();
+    await afterAuth();
+    if (!quiet) toast(`게스트 '${name}'로 시작했어요`);
+    return true;
+  } catch (x) {
+    const c = (x && x.code) || '';
+    toast(c.includes('operation-not-allowed') || c.includes('admin-restricted') ? '게스트로 시작하기가 아직 꺼져 있어요' : errMsg(x));
+    return false;
+  }
+}
+async function signInWith(p) {
   if (!CONF) return toast('아직 준비 중이에요');
   try {
     await fb();
-    if (EMU) await F.signInAnonymously(auth);
-    else await F.signInWithPopup(auth, new F.GoogleAuthProvider());
-    await loadMe(); renderCm(); if (VS.uid) loadVisit();
-    if (IV.uid) renderInvite();
+    if (user && user.isAnonymous) {
+      try { await F.linkWithPopup(user, p.mk()); await user.reload(); user = auth.currentUser; toast(`회원가입했어요! 다음부터 자동으로 로그인돼요`) }
+      catch (x) {
+        const c = (x && x.code) || '';
+        if (!c.includes('credential-already-in-use') && !c.includes('email-already-in-use')) throw x;
+        const cred = F.GoogleAuthProvider.credentialFromError(x);
+        if (!cred) throw x;
+        await F.signInWithCredential(auth, cred); toast('이미 있는 계정이라 그 계정으로 로그인했어요');
+      }
+    } else { await F.signInWithPopup(auth, p.mk()); toast('로그인했어요. 다음부터 자동으로 로그인돼요') }
+    LS.noGuest = false; saveLS();
+    await afterAuth();
     if (!prof) openCm(!!VS.uid || !!IV.uid);
   } catch (x) { toast(errMsg(x)) }
 }
+const login = () => startGuest();
+const logout = async () => { LS.noGuest = true; LS.pub = false; delete LS.uid; saveLS(); await F.signOut(auth) };
 async function setName(name) {
   name = name.trim();
   if (name.length < 2 || name.length > 12) return toast('닉네임은 2~12자로 정해 주세요');
@@ -399,7 +443,7 @@ let cmBack = false;
 async function openCm(back) {
   cmBack = !!back; openW('cmWrap'); renderCm(true);
   if (!CONF || ARTIFACT) return renderCm();
-  try { await fb(); if (user && prof) await loadFriends() } catch (e) {}
+  try { await fb(); if (!user && !LS.noGuest) await startGuest(); if (user && prof) await loadFriends() } catch (e) {}
   renderCm(); autoSync(0);
 }
 function renderCm(loading) {
@@ -407,12 +451,12 @@ function renderCm(loading) {
   if (ARTIFACT) return box.replaceChildren(card('앱에서 쓸 수 있어요', h('div', { cls: 'hint' }, '방명록과 방 공유는 설치한 앱(wowu-yj.github.io)에서 쓸 수 있어요.')));
   if (!CONF) return box.replaceChildren(card('곧 열려요', h('div', { cls: 'hint' }, '방명록과 방 공유는 준비 중이에요. 서버 연결이 끝나면 바로 쓸 수 있어요.')));
   if (loading || !F) return box.replaceChildren(h('div', { cls: 'cmempty' }, '불러오는 중…'));
-  if (!user) return box.replaceChildren(card('로그인', h('div', { cls: 'hint' }, 'Google 계정으로 로그인하면 내 방을 공유하고 방명록을 받을 수 있어요. 이메일은 다른 사람에게 보이지 않아요.'),
-    h('div', { cls: 'cmbtns' }, B('Google로 로그인', login, 'pri'))));
+  if (!user) return box.replaceChildren(card('시작하기', h('div', { cls: 'hint' }, '게스트로 바로 시작하거나, 계정으로 로그인하세요. 한 번 로그인하면 다음부터 자동으로 로그인돼요.'),
+    h('div', { cls: 'cmbtns col' }, B('게스트로 시작하기', () => startGuest())), authButtons('로그인')));
   if (!prof) {
     const inp = h('input', { type: 'text', maxlength: '12', placeholder: '예: 칼퇴요정', autocomplete: 'off' });
     return box.replaceChildren(card('닉네임 정하기', h('div', { cls: 'hint' }, '방명록과 내 방에 보이는 이름이에요 (2~12자).'), h('div', { cls: 'f' }, inp),
-      h('div', { cls: 'cmbtns' }, B('저장', () => setName(inp.value), 'pri'), B('로그아웃', () => F.signOut(auth), 'ghost'))));
+      h('div', { cls: 'cmbtns' }, B('저장', () => setName(inp.value), 'pri'), B('로그아웃', logout, 'ghost'))));
   }
   const nameRow = h('div', { cls: 'cmline' }, h('b', null, prof.name + ' 님'), B('닉네임 바꾸기', () => {
     const inp = h('input', { type: 'text', maxlength: '12', value: prof.name, autocomplete: 'off' });
@@ -438,7 +482,9 @@ function renderCm(loading) {
     friendsCard(),
     card('내 방명록', gb),
     blocks.length ? card('차단한 사람', h('div', { cls: 'hint' }, '차단한 사람은 내 방명록에 글을 쓸 수 없고, 그 사람 글은 내 화면에서 숨겨져요.'), ...blocks) : null,
-    h('div', { cls: 'cmbtns' }, B('로그아웃', () => F.signOut(auth), 'sm ghost'), delB)].filter(Boolean));
+    user.isAnonymous ? card('게스트로 이용 중', h('div', { cls: 'hint' }, '회원가입하면 휴대폰을 바꾸거나 앱을 지워도 내 방·이웃·방명록이 그대로 남아요. 지금 쓰던 그대로 이어져요.'), authButtons('회원가입'))
+      : h('div', { cls: 'hint' }, `${provName(user)} 계정으로 로그인됨 · 다음부터 자동 로그인`),
+    h('div', { cls: 'cmbtns' }, user.isAnonymous ? null : B('로그아웃', logout, 'sm ghost'), delB)].filter(Boolean));
   gbBox(user.uid, gb);
 }
 btn.addEventListener('click', () => openCm());
@@ -485,6 +531,7 @@ async function openVisit(uid) {
   $('vsBody').replaceChildren(h('div', { cls: 'cmempty' }, CONF && !ARTIFACT ? '불러오는 중…' : '방명록과 방 공유는 아직 준비 중이에요.'));
   if (!CONF || ARTIFACT) return;
   try { await fb() } catch (e) { $('vsBody').replaceChildren(h('div', { cls: 'cmempty' }, '인터넷 연결을 확인해 주세요')); return }
+  if (!user && !LS.noGuest) await startGuest(true);
   if (user && prof) await loadFriends().catch(() => {});
   loadVisit();
 }
@@ -497,7 +544,7 @@ async function loadVisit() {
   if (!d || !d.exists()) {
     $('vsTitle').textContent = '미니룸';
     body.replaceChildren(...[h('div', { cls: 'cmempty' }, user ? '이웃만 볼 수 있는 방이에요. 이웃 신청을 해 보세요.' : '비공개 방이에요. 로그인하면 이웃 신청을 할 수 있어요.'),
-      rel, !user ? h('div', { cls: 'cmbtns' }, B('Google로 로그인', login, 'pri')) : null, hopRow(uid)].filter(Boolean));
+      rel, !user ? h('div', { cls: 'cmbtns' }, B('게스트로 시작하기', login, 'pri')) : null, hopRow(uid)].filter(Boolean));
     return;
   }
   await countVisit(uid);
@@ -694,7 +741,7 @@ function renderInvite() {
       B('앱 없이 웹에서 바로 수락', () => { IV.web = true; renderInvite() }, 'ghost')));
     box.replaceChildren(...out); return;
   }
-  if (!user) out.push(h('div', { cls: 'cmbtns col' }, B('Google로 로그인하고 수락하기', login, 'pri')));
+  if (!user) out.push(h('div', { cls: 'cmbtns col' }, B('게스트로 바로 수락하기', async () => { if (await startGuest(true)) acceptInvite() }, 'pri')), authButtons('로그인하고 수락'));
   else if (!prof) out.push(h('div', { cls: 'cmbtns col' }, B('닉네임 정하고 수락하기', () => openCm(true), 'pri')));
   else if (user.uid === IV.uid) out.push(h('div', { cls: 'cmempty', style: 'text-align:center' }, '내가 보낸 초대 링크예요. 친구에게 보내 주세요!'), h('div', { cls: 'cmbtns col' }, B('닫기', endInvite, 'ghost')));
   else if (myFriends.has(IV.uid)) out.push(h('div', { cls: 'cmempty', style: 'text-align:center' }, '이미 이웃이에요!'), h('div', { cls: 'cmbtns col' }, B('놀러 가기', () => { const u = IV.uid; endInvite(); openVisit(u) }, 'pri')));
