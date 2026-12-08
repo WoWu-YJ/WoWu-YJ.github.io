@@ -111,7 +111,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .cact{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin-top:6px}
 .cact button{min-height:44px;border:0;border-radius:10px;background:#f6e7cf;color:#4a2e1a;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
 .cact .go{background:#ff6f91;color:#fff}
-.seg.four{grid-template-columns:repeat(4,minmax(0,1fr));margin:2px 0 10px}.seg.four button{font-size:13px;padding:0 2px}
+.seg.four{grid-template-columns:repeat(5,minmax(0,1fr));margin:2px 0 10px}.seg.four button{font-size:13px;padding:0 2px}
 .poses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 18px}
 .pcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 13px "Noto Sans KR",sans-serif;cursor:pointer}
 .pcard canvas,.pcard .auto{width:100%;aspect-ratio:40/34;image-rendering:pixelated;border-radius:6px}
@@ -396,20 +396,24 @@ const MOUTHS={basic:'기본 입',grin:'활짝',cat:'고양이 입',o:'놀란 입
 const CHEEKS={pink:'볼터치',none:'없음',big:'발그레',freckle:'주근깨',bandage:'반창고',star:'별 스티커'};
 const EMOS={none:'없음',note:'음표',heart:'하트',spark:'반짝',sweat:'땀',zzz:'쿨쿨',angry:'화남',q:'물음표',ex:'느낌표',idea:'번뜩',flower:'꽃',cloud:'먹구름'};
 const HATS=['phones','cap','beanie','santa','catear','band','ribbon'];
+const PFACE={cheer:{eyes:'smile',mouth:'grin'},jump:{eyes:'big',mouth:'o'},wave:{eyes:'smile'},peace:{eyes:'wink',mouth:'grin'},heart:{eyes:'smile'},dance:{eyes:'smile',mouth:'grin'},
+  shy:{eyes:'sleepy',cheek:'big'},clap:{eyes:'smile',mouth:'grin'},run:{mouth:'o'},camera:{eyes:'wink'},icecream:{mouth:'tongue'},bow:{eyes:'smile'},balloon:{eyes:'big'}};
+function poseFace(M,pose){const p=PFACE[pose];if(!p)return M;const m={...M};if(p.eyes&&(m.eyes||'dot')==='dot')m.eyes=p.eyes;if(p.mouth&&(m.mouth||'basic')==='basic')m.mouth=p.mouth;if(p.cheek&&(m.cheek||'pink')==='pink')m.cheek=p.cheek;return m}
 const skinOf=M=>(SKINS[M.skin]||SKINS.light)[1],kigOf=M=>{const T=TOPS[M.top];return T&&T[3]==='kigu'?T:null};
 const POSES={type:'타이핑',docs:'서류 검토',phone:'전화 받기',coffee:'커피 한 잔',study:'메모하기',present:'발표하기',think:'고민 중',
   doze:'꾸벅꾸벅',stretch:'기지개',sitf:'무릎 세워 앉기',read:'책 읽기',music:'음악 감상',gum:'풍선껌',walk:'산책',
   game:'게임하기',guitar:'기타 치기',gym:'덤벨 운동',books:'책 나르기',pencil:'왕연필',
   stand:'가만히 서기',wave:'손 흔들기',cheer:'만세',heart:'하트 뿅',sign:'팻말 들기',point:'저기 봐!',
-  peace:'브이',akimbo:'허리에 손',jump:'폴짝 점프',dance:'신나는 춤',sitlong:'다리 펴고 앉기',sitcross:'아빠다리',kneel:'무릎 꿇고 앉기',sitside:'옆으로 앉기',lie:'엎드려 뒹굴'};
-const PGRP=[['서서',['stand','wave','peace','akimbo','cheer','jump','dance','heart','point','sign','present','walk','music','gum','guitar','gym','books','pencil']],
-  ['의자 앉기',['type','docs','phone','coffee','study','think','read','game','doze','stretch']],['바닥 앉기',['sitf','sitlong','sitcross','kneel','sitside','lie']]];
-const AUTOP=['doze','stretch','sitf','read','music','gum','walk','game','guitar','gym','books','pencil','wave','cheer','heart','sign','point','peace','dance','sitlong','sitcross','kneel','sitside','lie'];
+  peace:'브이',akimbo:'허리에 손',jump:'폴짝 점프',dance:'신나는 춤',bow:'꾸벅 인사',shy:'부끄부끄',clap:'박수 짝짝',run:'달리기',umbrella:'우산 쓰기',balloon:'풍선 들기',camera:'사진 찍기',icecream:'아이스크림',sitlong:'다리 펴고 앉기',sitcross:'아빠다리',kneel:'무릎 꿇고 앉기',sitside:'옆으로 앉기',lie:'엎드려 뒹굴'};
+const PGRP=[['서서',['stand','wave','peace','cheer','jump','dance','akimbo','heart','point','bow','shy','clap','run','walk']],
+  ['소품',['umbrella','balloon','camera','icecream','sign','present','music','gum','guitar','gym','books','pencil']],
+  ['의자',['type','docs','phone','coffee','study','think','read','game','doze','stretch']],['바닥',['sitf','sitlong','sitcross','kneel','sitside','lie']]];
+const AUTOP=['doze','stretch','sitf','read','music','gum','walk','game','guitar','gym','books','pencil','wave','cheer','heart','sign','point','peace','dance','bow','shy','clap','run','umbrella','balloon','camera','icecream','sitlong','sitcross','kneel','sitside','lie'];
 const DESKP=['type','docs','phone','coffee','study','think'],FLOOR=['sitf','sitlong','sitcross','kneel','sitside','lie'];
 const WORKP=POSES,AFTERP={...POSES,auto:'매일 바꾸기'};
 const SIT=['type','coffee','phone','docs','doze','stretch','game','read','think','study','sitf','sitlong','sitcross','kneel','sitside','lie'];
-const BOB=['gym','music','wave','cheer','heart','sign','walk','guitar','dance'],UP2=['stretch','cheer','jump'];
-const DIRS={f:'앞',r:'오른쪽',l:'왼쪽',b:'뒤'},TALL=['sign','pencil','present','heart','peace','jump'];
+const BOB=['gym','music','wave','cheer','heart','sign','walk','guitar','dance','run','clap'],UP2=['stretch'];
+const DIRS={f:'앞',r:'오른쪽',l:'왼쪽',b:'뒤'},TALL=['sign','pencil','present','heart','peace','jump','cheer','umbrella','balloon'];
 const WALLS={cream:['크림','#f6e7cf'],mint:['민트','#d9f0e6'],pink:['딸기우유','#fbe0e6'],sky:['하늘','#dcebfb'],gray:['회색','#e4e4e8'],lav:['라벤더','#e6def5'],
   dot:['땡땡이','#ffe3ec','dot'],heart:['하트','#fff0f4','heart'],check:['파랑 체크','#e6f0ff','check'],brick:['벽돌','#e0a088','brick'],plank:['나무 판자','#d9b48a','plank'],star:['별밤','#2f3a73','star'],cloud:['구름 하늘','#bfe1ff','cloud']};
 const FLOORS={wood:['원목','#e2b07a'],dwood:['진한 원목','#b9825a'],tile:['타일','#e7e3da'],pink:['분홍 장판','#f3c9d3'],mint:['민트 장판','#bfe3d4'],gray:['회색 카펫','#b9bcc6'],
@@ -533,13 +537,13 @@ function emote(x,y,e,f){if(!e||e==='none')return;const b=f?-1:0,og=(rows,ox,oy,c
 function flw(x,y){const p='#ff8fb8';pr(x,y,1,1,p);pr(x-1,y+1,1,1,p);pr(x+1,y+1,1,1,p);pr(x,y+2,1,1,p);pr(x,y+1,1,1,'#ffd400')}
 function crn(x,y){const gc='#ffcf3a';bx(x,y-2,7,2,gc);bx(x,y-4,1,1,gc);bx(x+3,y-5,1,2,gc);bx(x+6,y-4,1,1,gc);pr(x,y-3,1,1,gc);pr(x+6,y-3,1,1,gc);pr(x+3,y-2,1,1,RED)}
 function ear(x,y){pr(x-1,y-3,5,3,CO);pr(x,y-2,3,2,'#3b3b3b');pr(x+1,y-4,1,1,CO);pr(x+1,y-3,1,1,'#3b3b3b');pr(x+1,y-1,1,1,'#ff9fb2')}
-function sprite(M,pose,f){o.clearRect(0,0,40,40);
+function sprite(M,pose,f){o.clearRect(0,0,40,40);M=poseFace(M,pose);
   const T=TOPS[M.top]||TOPS.shirt,B=BOTS[M.bottom]||BOTS.slacks,SH=(SHOES[M.shoes]||SHOES.brown)[1];
   SKN=skinOf(M);const KG=T[3]==='kigu'?T:null,tc=T[1],sl=T[2]==='#ffdcc2'?SKN:T[2],kind=T[3],bc=KG?(KG[4]==='panda'?'#2a2a30':tc):B[1],bk=KG?'pants':B[2],dress=kind==='dress';
   const leg=bk==='pants'&&!dress?bc:SKN,parts=[];const Q=(x,y,w,h,c)=>parts.push([HX+x,HY+y,w,h,c]);
   let by=0,closed=false,ho=0,lx=[3,7];const sit=SIT.includes(pose),fl=pose==='sitf';
-  if(BOB.includes(pose))by=f?-1:0;if(pose==='jump')by=f?-3:0;if(pose==='kneel')by=-1;
-  if(pose==='doze'){closed=true;ho=f?1:0}
+  if(BOB.includes(pose))by=f?-1:0;if(pose==='jump')by=f?-4:1;if(pose==='cheer')by=f?-2:0;if(pose==='kneel')by=-1;
+  if(pose==='doze'){closed=true;ho=f?1:0}if(pose==='bow'&&f){closed=true;ho=3}
   if(pose==='lie'){lie(M,f,'r',{tc,sl,bc,SH,leg});return spc}
   const H=dress?tc:bc,LG=bk==='pants'&&!dress?bc:SKN;
   if(fl){Q(3,18,7,3,dress?tc:bc);Q(9,15,4,5,leg);Q(10,19,4,2,SH)}
@@ -548,11 +552,15 @@ function sprite(M,pose,f){o.clearRect(0,0,40,40);
   else if(pose==='kneel'){Q(-1,18,3,3,SH);Q(0,20,12,1,LG);Q(4,17,8,3,LG);Q(2,16,5,4,H)}
   else if(pose==='sitside'){Q(-5,19,2,2,SH);Q(-3,19,7,2,LG);Q(3,18,7,3,H)}
   else if(sit){Q(4,19,7,3,dress?tc:bc);Q(9,21,3,6,bk==='shorts'||bk==='skirt'||dress?SKN:leg);Q(9,27,4,2,SH)}
-  else{if((pose==='walk'||pose==='dance')&&!f)lx=[2,8];const lc=bk==='shorts'&&!dress?bc:leg;if(!dress)Q(3,19+by,7,2,bc);Q(lx[0],21+by,3,5,lc);Q(lx[1],21+by,3,5,lc);Q(lx[0],26+by,3,2,SH);Q(lx[1],26+by,4,2,SH);
+  else if(pose==='jump'&&f){const lc=bk==='shorts'&&!dress?bc:leg;if(!dress)Q(3,19+by,7,2,bc);Q(3,21+by,3,3,lc);Q(7,21+by,3,3,lc);Q(1,23+by,3,2,SH);Q(5,23+by,3,2,SH);if(bk==='skirt'||bk==='lskirt')Q(2,19+by,9,3,bc);if(dress)Q(2,18+by,9,4,tc)}
+  else{if((pose==='walk'||pose==='dance')&&!f)lx=[2,8];if(pose==='run')lx=f?[1,9]:[3,7];if(pose==='shy'&&f)lx=[3,8];const lc=bk==='shorts'&&!dress?bc:leg;if(!dress)Q(3,19+by,7,2,bc);Q(lx[0],21+by,3,5,lc);Q(lx[1],21+by,3,5,lc);Q(lx[0],26+by,3,2,SH);Q(lx[1],26+by,4,2,SH);
     if(bk==='skirt'&&!dress)Q(2,19+by,9,4,bc);if(bk==='lskirt'&&!dress)Q(2,19+by,9,7,bc);if(dress)Q(2,18+by,9,5,tc)}
   if(pose==='heart')for(const r of HEARTA)Q(r[0],r[1]+by,r[2],r[3],r[4]?SKN:sl);
-  else if(UP2.includes(pose)||(pose==='dance'&&!f))Q(2,4+(pose==='stretch'&&!f?1:0)+by,2,9,sl);
-  else if(!['type','game','study'].includes(pose))Q(2,13+by,2,5,sl);
+  else if(UP2.includes(pose)||(pose==='dance'&&!f)||(pose==='jump'&&f))Q(2,4+(pose==='stretch'&&!f?1:0)+by,2,9,sl);
+  else if(pose==='cheer'){Q(1,9+by,2,4,sl);Q(-1,4+by,2,6,sl);Q(-1,2+by,2,2,SKN)}
+  else if(pose==='run')Q(f?0:3,13+by,2,5,sl);
+  else if(pose==='jump')Q(1,13+by,2,4,sl);
+  else if(!['type','game','study','clap','camera'].includes(pose))Q(2,13+by,2,5,sl);
   if(KG)kTail(Q,KG,by);Q(3,12+by,7,7,tc);Q(5,11+by,3,1,SKN);
   for(const p of parts)pr(p[0]-1,p[1]-1,p[2]+2,p[3]+2,CO);for(const p of parts)pr(p[0],p[1],p[2],p[3],p[4]);
   const X=HX,Y=HY+by;
@@ -573,7 +581,18 @@ function sprite(M,pose,f){o.clearRect(0,0,40,40);
   else if(pose==='game'){bx(ax+7,ay+15,4,2,sl);bx(ax+10,ay+14,5,3,'#6b6bb0');pr(ax+11,ay+15,1,1,RED);pr(ax+13,ay+15,1,1,YL)}
   else if(pose==='read'){bx(ax+8,ay+12,7,6,'#fff');pr(ax+11,ay+12,1,6,'#c9c9c9');pr(ax+9,ay+14,2,1,'#bbb');pr(ax+12,ay+14,2,1,'#bbb');pr(ax+9,ay+16,f?2:1,1,'#bbb');bx(ax+7,ay+16,2,2,SK)}
   else if(pose==='gym'){if(f){bx(ax+13,ay+8,2,5,sl);bx(ax+12,ay+5,5,2,'#555')}else{bx(ax+9,ay+13,2,5,sl);bx(ax+8,ay+18,5,2,'#555')}}
-  else if(pose==='wave'){bx(ax+10,ay+7,2,6,sl);bx(ax+10+(f?1:0),ay+4,2,2,SK)}
+  else if(pose==='peace'){bx(ax+9,ay+10,2,4,sl);bx(ax+10,ay+8,2,2,SK);vsign(ax+10,ay+5)}
+  else if(pose==='wave'){if(f){bx(ax+10,ay+6,2,7,sl);bx(ax+10,ay+3,2,3,SK)}else{bx(ax+11,ay+9,2,4,sl);bx(ax+13,ay+5,2,5,sl);bx(ax+14,ay+2,2,3,SK)}}
+  else if(pose==='cheer'){bx(ax+10,ay+9,2,4,sl);bx(ax+12,ay+4,2,6,sl);bx(ax+13,ay+1,2,3,SK)}
+  else if(pose==='jump'){if(f){bx(ax+9,ay+4,2,9,sl);bx(ax+9,ay+2,2,2,SK)}else{bx(ax+8,ay+13,2,4,sl);bx(ax+7,ay+17,2,2,SK)}}
+  else if(pose==='bow'){bx(ax+8,ay+13,2,4,sl);bx(ax+8,ay+17,2,2,SK)}
+  else if(pose==='shy'){bx(ax+8,ay+14,3,2,sl);bx(ax+10,ay+15,2,2,SK)}
+  else if(pose==='clap'){if(f){bx(ax+9,ay+12,3,2,sl);bx(ax+11,ay+10,2,4,SK)}else{bx(ax+9,ay+12,4,2,sl);bx(ax+13,ay+11,2,3,SK);bx(ax+9,ay+10,2,2,SK)}}
+  else if(pose==='run'){if(f){bx(ax+9,ay+13,3,2,sl);bx(ax+12,ay+11,2,3,sl);bx(ax+12,ay+10,2,2,SK)}else{bx(ax+8,ay+13,2,4,sl);bx(ax+6,ay+16,2,2,SK)}}
+  else if(pose==='umbrella'){umb(ax+10,ay-6,'#ff6f91');pr(ax+10,ay,1,11,'#666');bx(ax+9,ay+12,2,3,sl);bx(ax+9,ay+10,2,2,SK)}
+  else if(pose==='balloon'){bline(ax+11,ay+9,ax+16+(f?1:0),ay+4);bln(ax+16+(f?1:0),ay-1,'#5b7fd6');bx(ax+10,ay+11,2,3,sl);bx(ax+10,ay+9,2,2,SK)}
+  else if(pose==='camera'){bx(ax+9,ay+10,2,4,sl);cam(ax+10,ay+5);bx(ax+9,ay+8,2,2,SK)}
+  else if(pose==='icecream'){bx(ax+9,ay+11,2,4,sl);icec(ax+11,ay+3,f);bx(ax+10,ay+9,2,2,SK)}
   else if(pose==='heart'){}
   else if(pose==='sign'){bx(ax+16,ay+3,1,12,'#c98f5a');sgn(ax+11,ay-5,12,8);bx(ax+9,ay+11,2,3,sl);bx(ax+11,ay+10,4,2,sl);bx(ax+15,ay+9,2,2,SK)}
   else if(pose==='guitar'){gtr(ax+4,ay+15);bx(ax+8,ay+13,2,4,sl);bx(ax+7+(f?1:0),ay+17,2,2,SK);bx(ax+14,ay+11,2,2,SK)}
@@ -644,13 +663,13 @@ function headFB(M,closed,ho,back,music){const KG=kigOf(M),hc=KG?KG[1]:(HAIRC[M.h
   if(A==='catear')for(const a of[2,8])ear(x+a,y);
   if(A==='scarf'){bx(x+3,y+10,7,2,RED);pr(x+3,y+11,7,1,'#b0001f');if(!back)bx(x+7,y+12,2,4,RED)}
   if(A==='santa'){bx(x+1,y-1,11,3,'#d8322f');bx(x+11,y-2,3,2,'#d8322f');pr(x+1,y+2,11,1,'#fff');bx(x+14,y-1,2,2,'#fff')}}
-function spriteFB(M,pose,f,back){o.clearRect(0,0,40,40);
+function spriteFB(M,pose,f,back){o.clearRect(0,0,40,40);M=poseFace(M,pose);
   const T=TOPS[M.top]||TOPS.shirt,B=BOTS[M.bottom]||BOTS.slacks,SH=(SHOES[M.shoes]||SHOES.brown)[1];
   SKN=skinOf(M);const KG=T[3]==='kigu'?T:null,tc=T[1],sl=T[2]==='#ffdcc2'?SKN:T[2],kind=T[3],bc=KG?(KG[4]==='panda'?'#2a2a30':tc):B[1],bk=KG?'pants':B[2],dress=kind==='dress';
   const leg=bk==='pants'&&!dress?bc:SKN,lc=bk==='shorts'&&!dress?bc:leg,parts=[];const Q=(x,y,w,h,c)=>parts.push([HX+x,HY+y,w,h,c]);
   let by=0,closed=false,ho=0;const sit=SIT.includes(pose),fl=pose==='sitf',SK=SKN;
-  if(BOB.includes(pose))by=f?-1:0;if(pose==='jump')by=f?-3:0;if(pose==='kneel')by=-1;
-  if(pose==='doze'){closed=true;ho=f?1:0}
+  if(BOB.includes(pose))by=f?-1:0;if(pose==='jump')by=f?-4:1;if(pose==='cheer')by=f?-2:0;if(pose==='kneel')by=-1;
+  if(pose==='doze'){closed=true;ho=f?1:0}if(pose==='bow'&&f){closed=true;ho=3}
   // 다리
   if(pose==='lie'){lie(M,f,back?'b':'f',{tc,sl,bc,SH,leg});return spc}
   const H=dress?tc:bc,LG=bk==='pants'&&!dress?bc:SKN;
@@ -660,7 +679,8 @@ function spriteFB(M,pose,f,back){o.clearRect(0,0,40,40);
   else if(pose==='kneel'){Q(3,18,7,3,H);if(back){Q(3,21,3,2,SH);Q(7,21,3,2,SH)}else{Q(3,21,3,1,LG);Q(7,21,3,1,LG)}}
   else if(pose==='sitside'){Q(back?-3:9,19,7,2,LG);Q(back?-5:16,19,2,2,SH);Q(3,18,7,3,H)}
   else if(sit){Q(3,19,7,2,dress?tc:bc);if(!back){Q(3,21,3,4,dress||bk!=='pants'?SKN:leg);Q(7,21,3,4,dress||bk!=='pants'?SKN:leg);Q(3,25,3,2,SH);Q(7,25,3,2,SH)}}
-  else{const wl=pose==='walk'&&!f;if(!dress)Q(3,19+by,7,2,bc);Q(3,21+by,3,wl?4:5,lc);Q(7,21+by,3,5,lc);Q(3,(wl?25:26)+by,3,2,SH);Q(7,26+by,3,2,SH);
+  else if(pose==='jump'&&f){if(!dress)Q(3,19+by,7,2,bc);Q(2,21+by,3,3,lc);Q(8,21+by,3,3,lc);Q(1,24+by,3,2,SH);Q(9,24+by,3,2,SH);if(bk==='skirt'||bk==='lskirt')Q(2,19+by,9,3,bc);if(dress)Q(2,18+by,9,4,tc)}
+  else{const wl=(pose==='walk'||pose==='run'||pose==='shy')&&!f;if(!dress)Q(3,19+by,7,2,bc);Q(3,21+by,3,wl?4:5,lc);Q(7,21+by,3,5,lc);Q(3,(wl?25:26)+by,3,2,SH);Q(7,26+by,3,2,SH);
     if(bk==='skirt'&&!dress)Q(2,19+by,9,4,bc);if(bk==='lskirt'&&!dress)Q(2,19+by,9,7,bc);if(dress)Q(2,18+by,9,5,tc)}
   // 팔(몸 뒤에 그리는 부분)
   const down=()=>{Q(1,13+by,2,5,sl);Q(10,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,18+by,2,2,SK)};
@@ -669,11 +689,22 @@ function spriteFB(M,pose,f,back){o.clearRect(0,0,40,40);
   else if(UP2.includes(pose)){const u=pose==='stretch'&&!f?1:0;upL(u);upR(u)}
   else if(pose==='dance'){if(f){upR(0);Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK)}else{upL(0);Q(10,13+by,2,5,sl);Q(10,18+by,2,2,SK)}}
   else if(pose==='akimbo'){Q(0,13+by,2,3,sl);Q(11,13+by,2,3,sl);Q(1,16+by,2,2,SK);Q(10,16+by,2,2,SK)}
-  else if(pose==='peace'){Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,12+by,3,2,sl);Q(12,6+by,2,7,sl);Q(12,4+by,2,2,SK)}
   else if(pose==='sitlong'){Q(0,13,2,6,sl);Q(11,13,2,6,sl);Q(0,19,2,2,SK);Q(11,19,2,2,SK)}
   else if(pose==='sitcross'){Q(1,13,2,4,sl);Q(10,13,2,4,sl);Q(0,17,2,2,SK);Q(11,17,2,2,SK)}
   else if(pose==='kneel'){Q(1,13,2,4,sl);Q(10,13,2,4,sl)}
   else if(pose==='sitside'){Q(back?11:-1,13,2,7,sl);Q(back?11:-1,20,2,1,SK);Q(back?1:10,13,2,4,sl);Q(back?1:10,17,2,2,SK)}
+  else if(pose==='wave'){Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,12+by,3,2,sl);if(f){Q(12,5+by,2,8,sl);Q(12,2+by,2,3,SK)}else{Q(13,9+by,2,4,sl);Q(15,5+by,2,5,sl);Q(16,2+by,2,3,SK)}}
+  else if(pose==='peace'){Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,12+by,3,2,sl);Q(11,9+by,2,4,sl);Q(11,7+by,2,2,SK)}
+  else if(pose==='cheer'){Q(0,11+by,2,3,sl);Q(-2,6+by,2,6,sl);Q(-3,3+by,2,3,SK);Q(11,11+by,2,3,sl);Q(13,6+by,2,6,sl);Q(14,3+by,2,3,SK)}
+  else if(pose==='jump'){if(f){upL(0);upR(0)}else{Q(0,13+by,2,4,sl);Q(11,13+by,2,4,sl);Q(-1,16+by,2,2,SK);Q(12,16+by,2,2,SK)}}
+  else if(pose==='bow'){Q(2,13+by,2,4,sl);Q(9,13+by,2,4,sl)}
+  else if(pose==='shy'){Q(2,13+by,2,4,sl);Q(9,13+by,2,4,sl)}
+  else if(pose==='clap'){Q(1,13+by,2,3,sl);Q(10,13+by,2,3,sl)}
+  else if(pose==='run'){Q(f?0:1,13+by,2,f?4:5,sl);Q(f?11:10,13+by,2,f?5:4,sl);Q(f?0:1,(f?17:18)+by,2,2,SK);Q(f?11:10,(f?18:17)+by,2,2,SK)}
+  else if(pose==='umbrella'){Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,12+by,2,3,sl)}
+  else if(pose==='balloon'){Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,12+by,3,2,sl);Q(12,8+by,2,5,sl)}
+  else if(pose==='camera'){Q(1,12+by,2,4,sl);Q(10,12+by,2,4,sl)}
+  else if(pose==='icecream'){Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,11+by,2,4,sl)}
   else if(pose==='wave'){Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,12+by,3,2,sl);Q(12,5+by,2,8,sl);Q(12+(f?1:0),3+by,2,2,SK)}
   else if(pose==='sign'&&back){upL(0);upR(0)}
   else if(pose==='phone'){Q(1,13+by,2,5,sl);Q(1,18+by,2,2,SK);Q(10,8+by,2,6,sl)}
@@ -698,7 +729,9 @@ function spriteFB(M,pose,f,back){o.clearRect(0,0,40,40);
     if(kind==='puffer')for(const r of[14,16])pr(X+3,Y+r,7,1,shade(tc,.8))}
   else topDeco(M,kind,tc,X-1,Y,true);
   if(fl&&!back){bx(X+2,Y+15,4,4,leg);bx(X+7,Y+15,4,4,leg);bx(X+2,Y+19,4,2,SH);bx(X+7,Y+19,4,2,SH);bx(X+1,Y+16,11,2,sl);bx(X+5,Y+16,3,2,SK)}
-  headFB(M,closed,by+ho,back,pose==='music');
+  headFB(M,closed,by+ho,back||(pose==='bow'&&f),pose==='music');
+  if(pose==='umbrella'){umb(ax+10,ay-6,'#ff6f91');pr(ax+10,ay,1,13,'#666');if(!back)bx(ax+10,ay+11,2,2,SK)}
+  if(pose==='balloon'){bline(ax+12,ay+7,ax+17+(f?1:0),ay+4);bln(ax+17+(f?1:0),ay-1,'#5b7fd6');bx(ax+12,ay+6,2,2,SK)}
   if(back){
     if(pose==='sign'){bx(ax-1,ay-6,15,6,'#c9a57a');pr(ax,ay-4,13,1,'#b08d5e')}
     if(pose==='guitar'){for(let i=0;i<4;i++)pr(ax+10+i,ay+12-i,3,3,CO);for(let i=0;i<4;i++)pr(ax+11+i,ay+13-i,1,1,'#8a5a3a');bx(ax+14,ay+8,2,2,'#6b4428')}
@@ -720,7 +753,11 @@ function spriteFB(M,pose,f,back){o.clearRect(0,0,40,40);
   else if(pose==='present'){for(let i=0;i<6;i++)pr(ax+14+i,ay+5-i,1,1,'#8a5a3a');pr(ax+19,ay-2,2,2,RED)}
   else if(pose==='gym'){if(f){bx(ax-2,ay+7,5,2,'#555');bx(ax+10,ay+7,5,2,'#555')}else{bx(ax-1,ay+19,5,2,'#555');bx(ax+9,ay+19,5,2,'#555')}}
   if(pose==='kneel'){bx(ax+4,ay+17,2,2,SK);bx(ax+7,ay+17,2,2,SK)}
-  if(pose==='peace')vsign(ax+12,ay+1);
+  if(pose==='bow'||pose==='shy'){bx(ax+4,ay+17,2,2,SK);bx(ax+7,ay+17,2,2,SK)}
+  if(pose==='clap'){if(f)bx(ax+5,ay+13,3,3,SK);else{bx(ax+2,ay+12,2,2,SK);bx(ax+9,ay+12,2,2,SK)}}
+  if(pose==='camera'){bx(ax+2,ay+5,9,4,'#4a4f5a');pr(ax+2,ay+5,9,1,'#6a707c');bx(ax+5,ay+6,3,2,'#9ad0ff');pr(ax+9,ay+4,2,1,CO);bx(ax+1,ay+8,2,2,SK);bx(ax+10,ay+8,2,2,SK)}
+  if(pose==='icecream'){icec(ax+10,ay+3,f);bx(ax+10,ay+9,2,2,SK)}
+  if(pose==='peace')vsign(ax+11,ay+4);
   if(pose==='gum')gum(ax+6,ay+9,ax+5,f);
   return spc}
 function topDeco(M,kind,tc,X,Y,front){const c=front?1:0;
@@ -769,7 +806,22 @@ function fx(sx,sy,pose,f,sweat,dir){const ax=sx+HX,ay=sy+HY;
   if(pose==='heart'){const y=ay+(f?-4:-2);glyph(ax+15,y,HEART5,'#ff5c7a',R);if(f)glyph(ax+19,y+5,["#.#",".#."],'#ff9fb2',R)}
   if(pose==='think'&&f)glyph(ax+15,ay-3,["###","..#",".##",".#.","...",".#."],'#6b6bb0',R);
   if(pose==='gum'&&f&&dir==='b')glyph(ax+12,ay+2,["#.#",".#.","#.#"],'#ff8fb8',R);
-  if((sweat||pose==='gym')&&!f)R(ax+13,ay+3,1,2,'#7fd1ff')}
+  if((sweat||pose==='gym')&&!f)R(ax+13,ay+3,1,2,'#7fd1ff');
+  const fr=dir==='f'||dir==='b',cx=fr?ax+6:ax+7;
+  if(pose==='cheer'&&f)[[-4,-3,'#ff5c7a'],[17,-4,'#ffd400'],[-2,4,'#5b7fd6'],[19,3,'#7cc77a'],[6,-6,'#ff9fb2']].forEach(([a,b,c])=>R(cx-6+a,ay+b,2,2,c));
+  if(pose==='jump'&&f){for(const a of[2,6,10])R(cx-6+a,ay+24,1,3,'#c9c9c9')}
+  if(pose==='wave'&&!f){R(ax+(fr?19:18),ay+1,1,2,'#9aa0ab');R(ax+(fr?20:19),ay+4,1,2,'#9aa0ab')}
+  if(pose==='clap'&&f){const hx=fr?ax+6:ax+12;R(hx-3,ay+9,1,1,'#ffd400');R(hx+3,ay+9,1,1,'#ffd400');R(hx,ay+7,1,1,'#ffd400');R(hx-3,ay+15,1,1,'#ffd400');R(hx+3,ay+15,1,1,'#ffd400')}
+  if(pose==='run'){const dx=fr?0:-2;R(ax+dx,ay+26,2,2,'#e2d8c8');if(f){R(ax+dx-3,ay+24,3,3,'#e2d8c8');R(ax+13,ay+1,1,2,'#7fd1ff')}}
+  if(pose==='camera'&&f){const qx=fr?ax+6:ax+14,qy=fr?ay-1:ay+4;R(qx-1,qy,3,1,'#fff6a0');R(qx,qy-1,1,3,'#fff6a0');R(qx,qy,1,1,'#fff')}
+  if(pose==='shy'&&f)glyph(ax+(fr?14:13),ay-1,["#.#","###",".#."],'#ff9fb2',R)}
+function umb(cx,y,c){const W=[5,9,13,15,17,17];W.forEach((w,j)=>pr(cx-(w>>1)-1,y+j-1,w+2,3,CO));
+  W.forEach((w,j)=>{for(let i=0;i<w;i++){const xx=cx-(w>>1)+i;pr(xx,y+j,1,1,Math.floor((xx-cx+42)/3)%2?'#fff':c)}});}
+function bln(cx,cy,c){for(let yy=-5;yy<=5;yy++)for(let xx=-5;xx<=5;xx++){const d=xx*xx+yy*yy;if(d<=22)pr(cx+xx,cy+yy,1,1,d<=13?c:CO)}pr(cx-2,cy-2,1,2,'#fff');pr(cx-1,cy+4,3,1,CO);pr(cx,cy+4,1,1,c)}
+function bline(x0,y0,x1,y1){const n=Math.abs(y1-y0);for(let i=0;i<=n;i++)pr(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),1,1,'#777')}
+function cam(x,y){bx(x,y,5,4,'#4a4f5a');pr(x,y,5,1,'#6a707c');bx(x+4,y+1,2,2,'#9ad0ff');pr(x+1,y-1,2,1,CO)}
+function icec(x,y,f){for(let i=0;i<4;i++)pr(x-1+(i>>1),y+4+i,4-2*(i>>1),1,'#d99a50');pr(x,y+4,2,1,'#c07a3a');
+  for(let yy=-3;yy<=3;yy++)for(let xx=-3;xx<=3;xx++){const d=xx*xx+yy*yy;if(d<=10)pr(x+1+xx,y+1+yy,1,1,d<=5?'#ffb6cf':CO)}pr(x,y,1,1,'#fff');if(f)pr(x+3,y+4,1,1,'#ffb6cf')}
 
 // ===== 가구 그리기 =====
 function drawItem(it,dim,part){const x=it.x,y=it.y,c=COLS[it.c]||null,t=it.t;
@@ -1316,9 +1368,9 @@ function renderMini(){
     for(const b of $('pSlot').children)b.setAttribute('aria-pressed',String(b.dataset.pv===pv));
     $('pHint').textContent=pv==='work'?'근무 시간에 사무실에서 할 행동을 골라요. 어느 테마든 고를 수 있어요.':'퇴근 후 우리 집에서 할 행동을 골라요. 어느 테마든 고를 수 있어요.';
     if(pg<0){const cp=MD[grp];pg=Math.max(0,PGRP.findIndex(x=>x[1].includes(cp)))}
-    $('pGrp').innerHTML=[...PGRP.map(x=>x[0]),'감정 표현'].map((n,i)=>`<button type="button" data-pg="${i}" aria-pressed="${i===pg}">${n}</button>`).join('');
+    $('pGrp').innerHTML=[...PGRP.map(x=>x[0]),'감정'].map((n,i)=>`<button type="button" data-pg="${i}" aria-pressed="${i===pg}">${n}</button>`).join('');
     const ek=pv==='work'?'emoW':'emoA';
-    $('pList').innerHTML=pg<3?`<div class="poses">${card(PGRP[pg][1].concat(pv==='after'?['auto']:[]))}</div>`
+    $('pList').innerHTML=pg<PGRP.length?`<div class="poses">${card(PGRP[pg][1].concat(pv==='after'?['auto']:[]))}</div>`
       :`<div class="hint">고른 자세 위에 감정을 띄워요. ${pv==='work'?'사무실':'우리 집'}에서 보여요.</div><div class="poses">${Object.keys(EMOS).map(k=>`<button type="button" class="pcard" data-emo="${k}" aria-pressed="${(MD[ek]||'none')===k}"><canvas width="40" height="34"></canvas><span>${EMOS[k]}</span></button>`).join('')}</div>`;
     const dk=pv==='work'?'office':'home',cd=MD.rooms[dk].me.d||'r';
     $('dirLb').textContent=(pv==='work'?'근무 중':'퇴근 후')+' 바라보는 방향';
