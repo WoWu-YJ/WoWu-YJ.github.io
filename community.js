@@ -15,7 +15,7 @@ const SC = window.SC;
 if (SC) start();
 
 function start() {
-const { $, st, openW, closeW, toast, paint, placeSay, fig, migMini, CW, CH, FURN, COLS, WALLS, FLOORS, WXS, RFX, DIRS, MOODS } = SC;
+const { $, st, openW, closeW, toast, paint, placeSay, fig, migMini, CW, CH, FURN, COLS, WALLS, FLOORS, WXS, RFX, DIRS, MOODS, GUESTS, OY } = SC;
 const Q = new URLSearchParams(location.search);
 const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Q.has('emu');
 const CONF = EMU ? { apiKey: 'demo-key', projectId: 'demo-salary', authDomain: 'localhost' } : CFG;
@@ -54,6 +54,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .vspv{position:relative}
 .cmtag{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:17px;background:#ffe3ea;color:#e4002b;font-weight:700;font-size:13px}
 .pill.cmnew{border-color:var(--red);color:var(--red)}
+.gtag{position:absolute;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;font:700 11px/1.2 "Noto Sans KR",sans-serif;color:#3b2a2a;background:#fffc;border:1.5px solid #3b2a2a;border-radius:6px;padding:1px 5px;z-index:2;max-width:70%;overflow:hidden;text-overflow:ellipsis}
+.gtag.talk{font-size:13px;padding:3px 8px;background:#fff;border-width:2px}
+.gtag.mine{border-color:#e4002b;color:#e4002b}
+.livebar{display:flex;gap:8px;align-items:center;margin-top:8px}
+.livebar input{flex:1;min-height:42px!important;font-size:15px!important}
+.livehint{font-size:13px;color:var(--mute);margin-top:6px}
 .cmempty{color:var(--mute);font-size:14px;padding:6px 0}
 </style>`);
 
@@ -106,7 +112,7 @@ function fb() {
       F.onAuthStateChanged(auth, async u => {
         user = u; prof = null; myBlocks = new Map(); myFriends = new Map(); myReqs = [];
         if (u) await loadMe();
-        badge();
+        badge(); homeWatch();
         if (first) { first = false; res() } else { renderCm(); if (VS.uid) loadVisit() }
       });
     });
@@ -332,7 +338,7 @@ async function setName(name) {
     const ref = F.doc(db, 'users', user.uid);
     if (prof) await F.updateDoc(ref, { name }); else await F.setDoc(ref, { name, at: F.serverTimestamp() });
     prof = { ...(prof || {}), name };
-    await pushRoom(!!LS.pub); await loadFriends().catch(() => {});
+    await pushRoom(!!LS.pub); await loadFriends().catch(() => {}); if (!OWN.unsub) homeWatch();
     toast('닉네임을 저장했어요'); renderCm(); if (VS.uid) loadVisit();
     if (cmBack) { cmBack = false; closeW('cmWrap') }
   } catch (x) { toast(errMsg(x)) }
@@ -477,21 +483,130 @@ async function loadVisit() {
   $('vsTitle').textContent = `${String(R.name || '친구').slice(0, 12)}님의 미니룸`;
   const cv = h('canvas', { cls: 'scene', width: CW, height: CH, role: 'img', 'aria-label': '이웃의 방 그림' });
   const seg = h('div', { cls: 'seg', role: 'group', 'aria-label': '방 고르기', style: 'grid-template-columns:1fr 1fr' });
-  for (const [k, t] of [['home', '우리 집'], ['office', '사무실']]) seg.append(h('button', { type: 'button', 'data-k': k, 'aria-pressed': String(VS.kind === k), on: { click: () => { VS.kind = k; for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.k === k)) } } }, t));
+  for (const [k, t] of [['home', '우리 집'], ['office', '사무실']]) seg.append(h('button', { type: 'button', 'data-k': k, 'aria-pressed': String(VS.kind === k), on: { click: () => { VS.kind = k; for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.k === k)); if (LIVE.me) { LIVE.me.k = k; liveWrite(true) } } } }, t));
   const gb = h('div', { cls: 'gb' }, h('div', { cls: 'cmempty' }, '불러오는 중…'));
   const after = () => gbBox(uid, gb);
-  body.replaceChildren(...[rel, seg, h('div', { cls: 'vspv' }, cv),
+  const canJoin = user && prof && user.uid !== uid;
+  if (canJoin) cv.addEventListener('pointerdown', ev => tapMove(cv, ev));
+  const say = h('input', { type: 'text', maxlength: '20', placeholder: '말풍선으로 말하기 (20자)', autocomplete: 'off', 'aria-label': '말풍선' });
+  const sayGo = () => { const t = say.value.trim(); if (!t) return; if (isBad(t)) return toast('고운 말로 해 주세요'); if (!LIVE.me) return; LIVE.me.say = t; LIVE.me.sayAt = Date.now(); say.value = ''; liveWrite(true) };
+  say.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sayGo() } });
+  const live = canJoin ? h('div', null, h('div', { cls: 'livebar' }, say, B('말하기', sayGo, 'sm pri')), h('div', { cls: 'livehint' }, '내 미니미가 이 방에 들어와 있어요. 바닥을 누르면 그쪽으로 걸어가요.'))
+    : user && user.uid === uid ? h('div', { cls: 'livehint' }, '지금 놀러 온 이웃의 미니미가 여기에 보여요.')
+    : h('div', { cls: 'livehint' }, '로그인하면 내 미니미도 이 방에 들어갈 수 있어요.');
+  body.replaceChildren(...[rel, seg, h('div', { cls: 'vspv' }, cv), live,
     mood ? h('div', { cls: 'cmmood' }, h('b', { style: 'color:#ff6f91' }, 'TODAY IS '), MOODS[mood.e][0] + ' ' + MOODS[mood.e][1] + (mood.t ? ' · ' + String(mood.t).slice(0, 30) : '')) : null,
     card('방명록', writeBox(uid, after), gb), hopRow(uid)].filter(Boolean));
   after();
   clearInterval(VS.anim);
   const draw = () => {
-    if (!$('vsWrap').classList.contains('open') || !cv.isConnected) { clearInterval(VS.anim); return }
-    const now = new Date(), f = Math.floor(now.getTime() / 500) % 2;
-    try { paint(cv.getContext('2d'), VS.kind === 'office' ? 'office' : 'after', now, VS.M, f); placeSay(cv, VS.kind, VS.M, true) } catch (e) {}
+    if (!$('vsWrap').classList.contains('open') || !cv.isConnected) { clearInterval(VS.anim); if (!$('vsWrap').classList.contains('open')) liveLeave(); return }
+    const now = new Date(), f = Math.floor(now.getTime() / 500) % 2, gs = liveGuests(VS.kind);
+    try { paint(cv.getContext('2d'), VS.kind === 'office' ? 'office' : 'after', now, VS.M, f, { guests: gs }); placeSay(cv, VS.kind, VS.M, true); placeTags(cv, gs) } catch (e) {}
   };
-  draw(); VS.anim = setInterval(draw, 250);
+  draw(); VS.anim = setInterval(draw, 125);
+  liveJoin(uid, canJoin);
 }
+
+// ---------- 실시간: 놀러 가면 내 미니미가 그 방에 들어감 ----------
+const STALE = 90e3, SAYMS = 8e3;
+const LIVE = { owner: null, unsub: null, list: new Map(), me: null, hb: 0, last: 0, wT: 0, M: null };
+const OWN = { unsub: null, list: new Map(), seen: new Set(), t: 0 };
+function guestOf(d, old) {
+  const v = d.data(), at = v.at && v.at.toMillis ? v.at.toMillis() : Date.now();
+  if (Date.now() - at > STALE) return null;
+  const q = old || { id: d.id, x: v.x, y: v.y };
+  Object.assign(q, { name: String(v.name || '친구').slice(0, 12), M: old && JSON.stringify(old.am) === JSON.stringify(v.am) ? old.M : migMini(v.am || {}), am: v.am, k: v.k, tx: v.x, ty: v.y, d: v.d || 'f', say: v.say || '', sayAt: v.sayAt || 0, at });
+  return q;
+}
+function snapInto(map, qs, onNew) {
+  const keep = new Set();
+  for (const d of qs.docs) { if (user && d.id === user.uid) continue; if (myBlocks.has(d.id)) continue; const q = guestOf(d, map.get(d.id)); if (!q) continue; if (!map.has(d.id) && onNew) onNew(q); map.set(d.id, q); keep.add(d.id) }
+  for (const id of [...map.keys()]) if (!keep.has(id)) map.delete(id);
+}
+const step = q => { q.x += (q.tx - q.x) * .35; q.y += (q.ty - q.y) * .35; if (Math.abs(q.tx - q.x) < .2) q.x = q.tx; if (Math.abs(q.ty - q.y) < .2) q.y = q.ty };
+function liveGuests(kind) {
+  const out = [];
+  for (const q of LIVE.list.values()) if (q.k === kind && Date.now() - q.at < STALE) { step(q); out.push(q) }
+  if (LIVE.me && LIVE.me.k === kind) { const m = LIVE.me; step(m); m.M = LIVE.M; m.name = prof ? prof.name : ''; out.push(m) }
+  return out;
+}
+function placeTags(cv, gs) {
+  const pa = cv.parentNode; if (!pa) return;
+  cv._tags = cv._tags || new Map();
+  const k = cv.offsetWidth / CW, hit = cv._hit || [], now = Date.now(), seen = new Set();
+  for (const q of gs) {
+    const hb = hit.find(x => x.gu === q.id); if (!hb) continue;
+    let el = cv._tags.get(q.id); if (!el) { el = h('div', { cls: 'gtag' }); pa.append(el); cv._tags.set(q.id, el) }
+    const talk = q.say && now - q.sayAt < SAYMS;
+    el.textContent = talk ? `${q.name}: ${q.say}` : q.name;
+    el.className = 'gtag' + (talk ? ' talk' : '') + (q.mine ? ' mine' : '');
+    el.style.left = (cv.offsetLeft + (hb.b[0] + hb.b[2]) / 2 * k) + 'px'; el.style.top = (cv.offsetTop + (hb.b[1] - 1) * k) + 'px';
+    el.hidden = false; seen.add(q.id);
+  }
+  for (const [id, el] of cv._tags) if (!seen.has(id)) { el.remove(); cv._tags.delete(id) }
+}
+function tapMove(cv, ev) {
+  if (!LIVE.me) return;
+  const r = cv.getBoundingClientRect(), sx = (ev.clientX - r.left) / r.width * CW, sy = (ev.clientY - r.top) / r.height * CH;
+  const a = sx - 96, b = 2 * (sy - OY);
+  const x = Math.max(6, Math.min(90, (a + b) / 2)), y = Math.max(6, Math.min(90, (b - a) / 2));
+  const m = LIVE.me, dx = (x - y) - (m.tx - m.ty), dy = (x + y) - (m.tx + m.ty);
+  m.d = Math.abs(dx) > Math.abs(dy) / 2 ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'f' : 'b');
+  m.tx = x; m.ty = y; liveWrite();
+}
+function liveWrite(now) {
+  if (!LIVE.me || !LIVE.owner || !user || !prof) return;
+  clearTimeout(LIVE.wT);
+  const wait = now ? 0 : Math.max(0, 700 - (Date.now() - LIVE.last));
+  LIVE.wT = setTimeout(async () => {
+    const m = LIVE.me; if (!m) return; LIVE.last = Date.now();
+    try {
+      await F.setDoc(F.doc(db, 'rooms', LIVE.owner, 'here', user.uid), { name: prof.name, am: look(st().mini), k: m.k, x: Math.round(m.tx * 10) / 10, y: Math.round(m.ty * 10) / 10, d: m.d, say: m.say || '', sayAt: m.sayAt || 0, at: F.serverTimestamp() });
+    } catch (x) { if ((x.code || '').includes('permission')) { LIVE.me = null; clearInterval(LIVE.hb) } }
+  }, wait);
+}
+function liveJoin(owner, join) {
+  if (LIVE.owner !== owner) liveLeave();
+  if (!LIVE.unsub) {
+    LIVE.owner = owner;
+    LIVE.unsub = F.onSnapshot(F.collection(db, 'rooms', owner, 'here'), qs => snapInto(LIVE.list, qs), () => {});
+  }
+  if (join && !LIVE.me) {
+    const x = 62 + Math.random() * 18, y = 62 + Math.random() * 18;
+    LIVE.M = migMini(look(st().mini));
+    LIVE.me = { id: user.uid, mine: true, k: VS.kind, x, y, tx: x, ty: y, d: 'f', say: '', sayAt: 0, at: Date.now() };
+    liveWrite(true);
+    clearInterval(LIVE.hb); LIVE.hb = setInterval(() => liveWrite(true), 20e3);
+  }
+}
+function liveLeave() {
+  clearInterval(LIVE.hb); clearTimeout(LIVE.wT);
+  if (LIVE.unsub) { try { LIVE.unsub() } catch (e) {} LIVE.unsub = null }
+  if (LIVE.me && LIVE.owner && user) F.deleteDoc(F.doc(db, 'rooms', LIVE.owner, 'here', user.uid)).catch(() => {});
+  LIVE.me = null; LIVE.owner = null; LIVE.list.clear();
+}
+// 내 방에 누가 놀러 오면 메인 화면 방에도 그 미니미가 보임
+function homeWatch() {
+  if (OWN.unsub) { try { OWN.unsub() } catch (e) {} OWN.unsub = null; OWN.list.clear() }
+  if (!user || !prof) return;
+  let first = true;
+  OWN.unsub = F.onSnapshot(F.collection(db, 'rooms', user.uid, 'here'), qs => {
+    snapInto(OWN.list, qs, q => { if (!first && !OWN.seen.has(q.id)) toast(`${q.name}님이 놀러 왔어요!`); OWN.seen.add(q.id) });
+    first = false;
+  }, () => {});
+  clearInterval(OWN.t);
+  OWN.t = setInterval(() => {
+    const now = Date.now();
+    for (const k of ['home', 'office']) { GUESTS[k].length = 0; for (const q of OWN.list.values()) if (q.k === k && now - q.at < STALE) { step(q); GUESTS[k].push(q) } }
+    const cv = $('scene'); if (cv) placeTags(cv, [...GUESTS.home, ...GUESTS.office]);
+  }, 125);
+}
+addEventListener('pagehide', () => liveLeave());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (LIVE.owner) { const o = LIVE.owner; liveLeave(); VS.rejoin = o } }
+  else if (VS.rejoin && $('vsWrap').classList.contains('open') && VS.uid === VS.rejoin) { VS.rejoin = null; liveJoin(VS.uid, !!(user && prof && user.uid !== VS.uid)) }
+});
 
 // 링크로 들어왔을 때
 const roomQ = Q.get('room');
