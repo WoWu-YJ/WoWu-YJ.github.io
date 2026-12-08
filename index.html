@@ -92,8 +92,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hanger canvas{width:56px;height:56px;image-rendering:pixelated}
 .hanger[aria-pressed=true]{border-color:var(--red);background:#fff}
 .pvw{position:relative}
-.rot{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border:2px solid #c9a57a;border-radius:50%;background:rgba(255,250,242,.92);color:#6b4428;font-size:18px;cursor:pointer;box-shadow:0 2px 0 rgba(107,68,40,.25)}
-.rot.l{left:0}.rot.r{right:0}.rot[hidden]{display:none}
+.spin{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border:2px solid #c9a57a;border-radius:50%;background:rgba(255,250,242,.92);color:#6b4428;font-size:18px;cursor:pointer;box-shadow:0 2px 0 rgba(107,68,40,.25)}
+.spin.l{left:0}.spin.r{right:0}.spin[hidden]{display:none}
 .skinrow{display:flex;align-items:center;gap:6px;padding:2px 4px 8px;color:#f6e7cf;font:700 13px "Noto Sans KR",sans-serif}
 .skinrow b{margin-right:auto;font-weight:700}
 .skin{display:grid;place-items:center;width:36px;height:36px;padding:0;border:2px solid #6b4428;border-radius:50%;background:#f6e7cf;cursor:pointer}
@@ -293,7 +293,7 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
   <div class="scrim" data-close="mini"></div>
   <form class="sheet" id="miniForm" role="dialog" aria-modal="true" aria-labelledby="mTitle" novalidate>
     <h2 id="mTitle">미니미 꾸미기 <span class="candyBal candy" title="별사탕"></span></h2>
-    <div class="pvw"><canvas class="scene" id="mPrev" width="192" height="160" role="img" aria-label="미니미 미리보기"></canvas><button type="button" class="rot l" id="fitL" aria-label="왼쪽으로 돌려 보기">◁</button><button type="button" class="rot r" id="fitR" aria-label="오른쪽으로 돌려 보기">▷</button></div>
+    <div class="pvw"><canvas class="scene" id="mPrev" width="192" height="160" role="img" aria-label="미니미 미리보기"></canvas><button type="button" class="spin l" id="fitL" aria-label="왼쪽으로 돌려 보기">◁</button><button type="button" class="spin r" id="fitR" aria-label="오른쪽으로 돌려 보기">▷</button></div>
     <div class="seg tabs" id="mTabs"><button type="button" data-t="closet">옷장</button><button type="button" data-t="pose">자세</button><button type="button" data-t="office">사무실</button><button type="button" data-t="home">우리 집</button></div>
     <div class="buybar" id="buyBar" hidden></div>
     <div class="tab" id="t-closet"><div class="closet"><div class="skinrow" id="cSkin"></div><div class="cats main" id="cCats"></div><div class="csub" id="cSub"></div><div class="hang four" id="cItems"></div><div class="spage cpage"><button type="button" id="cPrev" aria-label="이전 쪽">◁</button><span id="cPg"></span><button type="button" id="cNext" aria-label="다음 쪽">▷</button></div><div class="cact"><button type="button" id="cRand">랜덤</button><button type="button" id="cUndo">되돌리기</button><button type="button" class="go" id="cApply">적용하기</button></div></div></div>
@@ -1477,7 +1477,7 @@ function layout(){
 let deskFs=false;
 $('deskBtn').addEventListener('click',async()=>{
   desk=true;deskFs=false;layout();try{history.pushState({w:'desk'},'')}catch(e){}
-  try{await document.documentElement.requestFullscreen();deskFs=!!document.fullscreenElement}catch(e){}
+  // 전체 화면 요청은 하지 않음: 브라우저가 띄우는 '전체 화면 종료' 안내창이 나오지 않게. 회전이 막히면 화면을 90도 돌려서 보여 줌
   try{await screen.orientation.lock('landscape')}catch(e){}
   layout();
 });
