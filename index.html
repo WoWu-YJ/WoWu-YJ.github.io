@@ -1139,6 +1139,7 @@ const openW=id=>{const el=$(id);if(el.classList.contains('open'))return;el.class
 const closeW=(id,pop)=>{const el=$(id);if(!el.classList.contains('open'))return;el.classList.remove('open');if(!pop&&history.state&&history.state.w===id){popSkip++;history.back()}};
 try{if(!history.state||!history.state.app){history.replaceState({app:'base'},'');history.pushState({app:'main'},'')}}catch(e){}
 addEventListener('popstate',()=>{if(popSkip){popSkip--;return}
+  if(desk){exitDesk(true);return}
   const op=[...document.querySelectorAll('.wrap.open')].filter(w=>!(w.id==='setWrap'&&!S.ok));
   if(op.length){closeW(op[op.length-1].id,true);return}
   if(Date.now()-backT<2000){history.back();return}
@@ -1473,18 +1474,21 @@ function layout(){
   r.style.setProperty('--W',(rot?H:W)+'px');r.style.setProperty('--H',(rot?W:H)+'px');
   if(land)keepAwake();
 }
+let deskFs=false;
 $('deskBtn').addEventListener('click',async()=>{
-  desk=true;layout();
-  try{await document.documentElement.requestFullscreen()}catch(e){}
+  desk=true;deskFs=false;layout();try{history.pushState({w:'desk'},'')}catch(e){}
+  try{await document.documentElement.requestFullscreen();deskFs=!!document.fullscreenElement}catch(e){}
   try{await screen.orientation.lock('landscape')}catch(e){}
   layout();
 });
-$('exitBtn').addEventListener('click',async()=>{
-  desk=false;
+// 가로 화면 끄기: 버튼, 뒤로 가기, 전체 화면이 풀릴 때 모두 같은 길로
+async function exitDesk(pop){if(!desk)return;desk=false;deskFs=false;
   try{screen.orientation.unlock()}catch(e){}
   try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
-  layout();
-});
+  if(!pop&&history.state&&history.state.w==='desk'){popSkip++;history.back()}
+  layout();setTimeout(layout,300)}
+$('exitBtn').addEventListener('click',()=>exitDesk(false));
+document.addEventListener('fullscreenchange',()=>{if(desk&&deskFs&&!document.fullscreenElement)exitDesk(false)});
 addEventListener('resize',layout);
 try{mq.addEventListener('change',layout)}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')layout()});
