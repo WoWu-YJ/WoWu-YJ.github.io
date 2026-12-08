@@ -29,6 +29,11 @@ service cloud.firestore {
       let v = /databases/$(db)/documents/rooms/$(owner)/visits/$(me());
       return existsAfter(v) && getAfter(v).data.d == kday() && (!exists(v) || get(v).data.d != kday());
     }
+    function invited(from, d) {
+      return ('tok' in d) && d.tok is string
+        && exists(/databases/$(db)/documents/invites/$(from)/t/$(d.tok))
+        && !exists(/databases/$(db)/documents/blocks/$(from)/u/$(me()));
+    }
     function okName(n) { return n is string && n.size() >= 2 && n.size() <= 12; }
     function friendOf(owner) { return signed() && exists(/databases/$(db)/documents/friends/$(owner)/f/$(me())); }
     // 방을 볼 수 있음: 공개한 방이거나, 방 주인의 이웃
@@ -162,17 +167,31 @@ service cloud.firestore {
         && !exists(/databases/$(db)/documents/friends/$(to)/f/$(from));
     }
 
+    // 이웃 초대 링크: invites/{보낸 사람}/t/{초대 코드}. 코드를 아는 사람만 읽을 수 있고(목록 보기 불가),
+    // 그 코드로 받은 사람이 바로 이웃 수락 가능
+    match /invites/{uid}/t/{tok} {
+      allow get: if true;
+      allow create, update: if signed() && me() == uid
+        && tok.size() >= 10 && tok.size() <= 40
+        && request.resource.data.keys().hasOnly(['name', 'am', 'at'])
+        && request.resource.data.name == get(userDoc(me())).data.name
+        && request.resource.data.am is map && request.resource.data.am.size() <= 12
+        && request.resource.data.at == request.time;
+      allow delete: if signed() && me() == uid;
+    }
+
     // 이웃: friends/{나}/f/{이웃}. 받은 신청을 수락할 때 양쪽 문서를 한 번에 만듦
     match /friends/{a}/f/{b} {
       allow read: if signed() && me() == a;
       allow delete: if signed() && (me() == a || me() == b);
       allow create: if signed() && a != b && (me() == a || me() == b)
-        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.keys().hasOnly(['name', 'at', 'tok'])
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 12
         && request.resource.data.at == request.time
-        && exists(/databases/$(db)/documents/reqs/$(me())/r/$(me() == a ? b : a))
-        && existsAfter(/databases/$(db)/documents/friends/$(b)/f/$(a));
+        && existsAfter(/databases/$(db)/documents/friends/$(b)/f/$(a))
+        && (exists(/databases/$(db)/documents/reqs/$(me())/r/$(me() == a ? b : a))
+            || invited(me() == a ? b : a, request.resource.data));
     }
 
     // 차단 목록: 내 방명록에 글을 못 쓰게 하고, 내 화면에서 그 사람 글을 숨김
