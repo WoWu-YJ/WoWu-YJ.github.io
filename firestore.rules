@@ -1,0 +1,106 @@
+rules_version = '2';
+// 월급 카운터 커뮤니티 1단계: 내 방 공유, 방명록, 신고, 차단
+// 월급·근무 정보는 서버에 올라오지 않습니다. 방 꾸미기·미니미·닉네임·오늘의 기분만 저장합니다.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function userDoc(uid) { return /databases/$(db)/documents/users/$(uid); }
+    function roomDoc(uid) { return /databases/$(db)/documents/rooms/$(uid); }
+    // 운영자: Firebase 콘솔에서 admins/{내 uid} 문서를 만들면 모든 방명록 글을 지울 수 있음
+    function admin() { return signed() && exists(/databases/$(db)/documents/admins/$(me())); }
+    function okName(n) { return n is string && n.size() >= 2 && n.size() <= 12; }
+    function roomOpen(owner) {
+      return exists(roomDoc(owner)) && get(roomDoc(owner)).data.pub == true;
+    }
+
+    // 닉네임과 마지막 글쓴 시각(도배 방지)
+    match /users/{uid} {
+      allow read: if signed() && me() == uid;
+      allow create: if signed() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'at', 'lastPost'])
+        && okName(request.resource.data.name)
+        && request.resource.data.at == request.time
+        && !('lastPost' in request.resource.data);
+      allow update: if signed() && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'lastPost'])
+        && okName(request.resource.data.name)
+        && (!('lastPost' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.lastPost == request.time);
+      allow delete: if signed() && me() == uid;
+
+      // 내가 남긴 방명록 목록 (탈퇴할 때 지우려고)
+      match /posts/{eid} {
+        allow read, delete: if signed() && me() == uid;
+        allow create: if signed() && me() == uid
+          && request.resource.data.keys().hasOnly(['owner'])
+          && request.resource.data.owner is string;
+      }
+    }
+
+    // 공개한 방: 닉네임, 미니미, 방 꾸미기, 오늘의 기분
+    match /rooms/{owner} {
+      allow read: if resource.data.pub == true || (signed() && me() == owner);
+      allow create, update: if signed() && me() == owner
+        && request.resource.data.keys().hasOnly(['name', 'pub', 'mini', 'mood', 'at'])
+        && okName(request.resource.data.name)
+        && request.resource.data.pub is bool
+        && request.resource.data.mini is map
+        && request.resource.data.mini.rooms.office.items.size() <= 120
+        && request.resource.data.mini.rooms.home.items.size() <= 120
+        && request.resource.data.mood is map
+        && request.resource.data.at == request.time;
+      allow delete: if signed() && me() == owner;
+
+      // 방명록
+      match /gb/{eid} {
+        allow read: if roomOpen(owner) || (signed() && me() == owner);
+        allow create: if signed()
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'am', 'at', 'rc'])
+          && request.resource.data.uid == me()
+          && request.resource.data.name == get(userDoc(me())).data.name
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 100
+          && request.resource.data.am is map
+          && request.resource.data.am.size() <= 12
+          && request.resource.data.at == request.time
+          && request.resource.data.rc == 0
+          && roomOpen(owner)
+          && !exists(/databases/$(db)/documents/blocks/$(owner)/u/$(me()))
+          // 15초에 한 번만: 같은 일괄 쓰기에서 users/{me}.lastPost 를 지금 시각으로 바꿔야 함
+          && getAfter(userDoc(me())).data.lastPost == request.time
+          && (!('lastPost' in get(userDoc(me())).data)
+              || get(userDoc(me())).data.lastPost < request.time - duration.value(15, 's'))
+          && existsAfter(/databases/$(db)/documents/users/$(me())/posts/$(eid));
+        // 신고 수 올리기: 같은 일괄 쓰기에서 신고 문서를 처음 만들 때만 1 증가
+        allow update: if signed()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rc'])
+          && request.resource.data.rc == resource.data.rc + 1
+          && !exists(/databases/$(db)/documents/rooms/$(owner)/gb/$(eid)/rep/$(me()))
+          && existsAfter(/databases/$(db)/documents/rooms/$(owner)/gb/$(eid)/rep/$(me()));
+        allow delete: if signed() && (me() == owner || admin() || me() == resource.data.uid);
+
+        // 신고 (운영자만 Firebase 콘솔에서 봄)
+        match /rep/{rid} {
+          allow create: if signed() && rid == me()
+            && request.resource.data.keys().hasOnly(['why', 'at'])
+            && request.resource.data.why is string
+            && request.resource.data.why.size() <= 30
+            && request.resource.data.at == request.time;
+          allow read: if admin();
+        }
+      }
+    }
+
+    // 차단 목록: 내 방명록에 글을 못 쓰게 하고, 내 화면에서 그 사람 글을 숨김
+    match /blocks/{owner}/u/{uid} {
+      allow read, delete: if signed() && me() == owner;
+      allow create: if signed() && me() == owner && uid != owner
+        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 12
+        && request.resource.data.at == request.time;
+    }
+  }
+}

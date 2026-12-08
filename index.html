@@ -1540,10 +1540,13 @@ $('shotBtn').addEventListener('click',()=>{lastScene='';tick();const Z=4,W=CW*Z,
     if(DLS)DLS.save({filename:name,data:blob}).catch(()=>{});else if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'나의 미니룸'}).catch(()=>{});else dl(blob);
     const t=$('shotTxt');t.textContent='저장했어요';setTimeout(()=>t.textContent='방 사진 저장',2000)},'image/png')});
 renderSeg();layout();tick();setInterval(tick,100);
+// 방명록·방 공유(community.js)에서 쓰는 것들
+window.SC={$,st:()=>S,openW,closeW,toast,paint,placeSay,fig,migMini,CW,CH,FURN,COLS,WALLS,FLOORS,WXS,RFX,DIRS,MOODS,mood:()=>MOOD};
 if(!S.ok)openSet();
 try{if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
 <div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="community.js"></script>
 </body>
 </html>
