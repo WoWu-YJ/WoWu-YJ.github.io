@@ -60,6 +60,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .livebar{display:flex;gap:8px;align-items:center;margin-top:8px}
 .livebar input{flex:1;min-height:42px!important;font-size:15px!important}
 .livehint{font-size:13px;color:var(--mute);margin-top:6px}
+.cmstat{font:700 12px "Archivo","Noto Sans KR",sans-serif;letter-spacing:.04em;color:var(--mute)}
+.cmstat b{color:var(--ink);font-size:14px;margin-left:2px}.cmstat .st-t{color:#e4002b}.cmstat .sep{margin:0 8px;color:var(--line)}
 .cmempty{color:var(--mute);font-size:14px;padding:6px 0}
 </style>`);
 
@@ -408,7 +410,7 @@ function renderCm(loading) {
   }, 'sm ghost')));
   const delB = B('탈퇴하기', ev => delAccount(ev.currentTarget), 'sm ghost');
   box.replaceChildren(...[
-    card(null, nameRow),
+    card(null, nameRow, h('div', { style: 'margin-top:6px' }, statEl(user.uid))),
     card(null, h('div', { cls: 'cmline' }, h('h3', { style: 'margin:0' }, '내 방 공개'), sw),
       h('div', { cls: 'hint' }, LS.pub ? '링크를 받은 누구나 내 사무실·우리 집과 방명록을 볼 수 있어요.' : '지금은 이웃만 놀러 올 수 있어요. 켜면 링크를 받은 누구나 볼 수 있어요.'),
       h('div', { cls: 'hint' }, '꾸미기를 저장하면 자동으로 반영돼요. 월급·근무 정보는 올라가지 않아요.'),
@@ -478,6 +480,8 @@ async function loadVisit() {
       rel, !user ? h('div', { cls: 'cmbtns' }, B('Google로 로그인', login, 'pri')) : null, hopRow(uid)].filter(Boolean));
     return;
   }
+  await countVisit(uid);
+  if (VS.uid !== uid) return;
   const R = d.data(), M = unpack(R.mini), mood = R.mood && MOODS[R.mood.e] ? R.mood : null;
   VS.M = M;
   $('vsTitle').textContent = `${String(R.name || '친구').slice(0, 12)}님의 미니룸`;
@@ -494,7 +498,7 @@ async function loadVisit() {
   const live = canJoin ? h('div', null, h('div', { cls: 'livebar' }, say, B('말하기', sayGo, 'sm pri')), h('div', { cls: 'livehint' }, '내 미니미가 이 방에 들어와 있어요. 바닥을 누르면 그쪽으로 걸어가요.'))
     : user && user.uid === uid ? h('div', { cls: 'livehint' }, '지금 놀러 온 이웃의 미니미가 여기에 보여요.')
     : h('div', { cls: 'livehint' }, '로그인하면 내 미니미도 이 방에 들어갈 수 있어요.');
-  body.replaceChildren(...[rel, seg, h('div', { cls: 'vspv' }, cv), live,
+  body.replaceChildren(...[statEl(uid), rel, seg, h('div', { cls: 'vspv' }, cv), live,
     mood ? h('div', { cls: 'cmmood' }, h('b', { style: 'color:#ff6f91' }, 'TODAY IS '), MOODS[mood.e][0] + ' ' + MOODS[mood.e][1] + (mood.t ? ' · ' + String(mood.t).slice(0, 30) : '')) : null,
     card('방명록', writeBox(uid, after), gb), hopRow(uid)].filter(Boolean));
   after();
@@ -506,6 +510,34 @@ async function loadVisit() {
   };
   draw(); VS.anim = setInterval(draw, 125);
   liveJoin(uid, canJoin);
+}
+
+// ---------- TODAY·TOTAL 방문자 (계정당 하루 한 번) ----------
+const kdayNow = () => { const t = new Date(Date.now() + 9 * 3600e3); return t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate() };
+async function countVisit(owner) {
+  if (!user || !prof || owner === user.uid) return;
+  LS.vis = LS.vis || {};
+  if (LS.vis[owner] === kdayNow()) return;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const kd = kdayNow(), vr = F.doc(db, 'rooms', owner, 'visits', user.uid), sr = F.doc(db, 'rooms', owner, 'stat', 'c');
+      const v = await F.getDoc(vr);
+      if (!(v.exists() && v.data().d === kd)) {
+        const st0 = await F.getDoc(sr), o = st0.exists() ? st0.data() : { total: 0, today: 0, day: 0 };
+        const bt = F.writeBatch(db);
+        bt.set(vr, { d: kd, at: F.serverTimestamp() });
+        bt.set(sr, { total: (o.total || 0) + 1, today: o.day === kd ? (o.today || 0) + 1 : 1, day: kd });
+        await bt.commit();
+      }
+      for (const k in LS.vis) if (LS.vis[k] !== kd) delete LS.vis[k];
+      LS.vis[owner] = kd; saveLS(); return;
+    } catch (e) { if (!(e.code || '').includes('permission') && !(e.code || '').includes('aborted')) return; await new Promise(r => setTimeout(r, 300 + Math.random() * 500)) }
+  }
+}
+function statEl(owner) {
+  const t = h('b', { cls: 'st-t' }, '-'), a = h('b', null, '-'), el = h('div', { cls: 'cmstat' }, 'TODAY ', t, h('span', { cls: 'sep' }, '|'), 'TOTAL ', a);
+  F.getDoc(F.doc(db, 'rooms', owner, 'stat', 'c')).then(s => { const o = s.exists() ? s.data() : {}; t.textContent = (o.day === kdayNow() ? o.today : 0) || 0; a.textContent = (o.total || 0).toLocaleString('ko-KR') }).catch(() => { t.textContent = a.textContent = '0' });
+  return el;
 }
 
 // ---------- 실시간: 놀러 가면 내 미니미가 그 방에 들어감 ----------
