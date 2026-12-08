@@ -1672,7 +1672,9 @@ function bgmSet(on){bgmOn=on;try{localStorage.setItem(BKEY,on?'1':'0')}catch(e){
       BG.ac.resume();BG.next=BG.ac.currentTime+.05;if(!BG.t)BG.t=setInterval(bgmPump,60)}catch(e){}}
   else{if(BG.t){clearInterval(BG.t);BG.t=null}if(BG.ac)BG.ac.suspend()}}
 $('bgmBtn').addEventListener('click',()=>bgmSet(!bgmOn));bgmLabel();
-if(bgmOn){const kick=()=>{document.removeEventListener('pointerdown',kick,true);if(bgmOn&&!BG.t)bgmSet(true)};document.addEventListener('pointerdown',kick,true)}
+if(bgmOn){bgmSet(true);// 홈 화면 앱은 바로 재생될 수 있음, 막히면 첫 터치 때 시작
+  const EVS=['pointerdown','touchstart','keydown','click'],kick=()=>{if(BG.ac&&BG.ac.state==='running'){EVS.forEach(ev=>document.removeEventListener(ev,kick,true));return}if(bgmOn){if(!BG.t)bgmSet(true);else BG.ac&&BG.ac.resume()}};
+  EVS.forEach(ev=>document.addEventListener(ev,kick,true))}
 document.addEventListener('visibilitychange',()=>{if(!BG.ac||!bgmOn)return;if(document.hidden)BG.ac.suspend();else BG.ac.resume()});
 // ===== 방 사진 저장 =====
 let DLS=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DLS=d}).catch(()=>{})}catch(e){}
