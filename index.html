@@ -475,7 +475,8 @@ function headS(M,closed,ho){const KG=kigOf(M),hc=KG?KG[1]:(HAIRC[M.hairC]||HAIRC
   if(s==='bob'){pr(x+1,y+4,2,7,hc);pr(x+10,y+4,2,7,hc)}
   if(s==='bun')bx(x+3,y-3,4,3,hc);
   if(s==='twinbun'){bx(x+1,y-2,3,3,hc);bx(x+8,y-2,3,3,hc)}
-  if(s==='mohawk'){pr(x+1,y+2,3,3,shade(hc,.8));pr(x+9,y+2,2,2,shade(hc,.8));bx(x+4,y-3,4,4,hc)}
+  if(s==='mohawk'){const st=mixHex(hc,SKN,.45);HEADM.forEach((r,j)=>{if(j<3)return;for(let i=0;i<13;i++)if(r[i]==='h')pr(x+i,y+j,1,1,(i+j)%3?st:shade(st,.88))});
+    const CR=["..#..#..#..",".##.###.##.","###########"];glyph(x+1,y-3,CR,CO,(a,b)=>pr(a-1,b-1,3,3,CO));glyph(x+1,y-3,CR,hc,pr);pr(x+2,y,9,2,hc);pr(x+2,y+1,9,1,shade(hc,.85))}
   if(s==='hime'){pr(x+1,y+5,2,6,hc);pr(x+3,y+4,8,1,hc);bx(x+10,y+5,2,5,hc)}
   if(s==='bangs'){pr(x+3,y+4,9,1,hc);pr(x+1,y+5,2,4,hc)}
   if(s==='spiky')for(const a of[2,5,8]){bx(x+a,y-2,2,2,hc);pr(x+a,y,2,1,hc)}
@@ -719,7 +720,8 @@ function headFB(M,closed,ho,back,music){const KG=kigOf(M),hc=KG?KG[1]:(HAIRC[M.h
   if(s==='curtain'&&!back){pr(x+2,y+4,3,1,hc);pr(x+8,y+4,3,1,hc);pr(x+2,y+5,1,2,hc);pr(x+10,y+5,1,2,hc);pr(x+6,y+1,1,3,dk)}
   if(s==='bowl'){if(back)pr(x+1,y+8,11,1,dk);else{pr(x+2,y+4,9,2,hc);pr(x+1,y+5,1,3,hc);pr(x+11,y+5,1,3,hc);pr(x+4,y+2,5,1,shade(hc,1.3))}}
   if(s==='twinbun'){bx(x+1,y-2,3,3,hc);bx(x+9,y-2,3,3,hc)}
-  if(s==='mohawk'){pr(x+1,y+2,3,2,shade(hc,.8));pr(x+9,y+2,3,2,shade(hc,.8));bx(x+5,y-3,3,4,hc)}
+  if(s==='mohawk'){const st=mixHex(hc,SKN,.45);(back?HEADB:HEADF).forEach((r,j)=>{if(j<1)return;for(let i=0;i<13;i++)if(r[i]==='h'&&(i<5||i>7))pr(x+i,y+j,1,1,(i+j)%3?st:shade(st,.88))});
+    const CR=[".#.","###","###","###"];glyph(x+5,y-4,CR,CO,(a,b)=>pr(a-1,b-1,3,3,CO));glyph(x+5,y-4,CR,hc,pr);pr(x+5,y,3,back?9:2,hc)}
   if(s==='bun')bx(x+5,y-3,3,3,hc);
   if(s==='spiky')for(const a of[2,5,8])bx(x+a,y-2,2,2,hc),pr(x+a,y,2,1,hc);
   if(s==='curly')for(const[a,b]of[[-1,3],[-1,6],[13,3],[13,6],[2,-1],[6,-1],[10,-1]])pr(x+a,y+b,1,2,CO);
@@ -880,6 +882,7 @@ function topDeco(M,kind,tc,X,Y,front){const c=front?1:0;
 // 들고 있는 소품
 const HEARTA=[[0,12,3,2],[-1,4,2,9],[0,1,2,3],[2,-1,2,2,1],[4,-2,2,2,1],[10,12,3,2],[12,4,2,9],[11,1,2,3],[9,-1,2,2,1],[7,-2,2,2,1]];
 const HEART5=["##.##","#####",".###.","..#.."];
+function mixHex(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v*(1-t)+B[i]*t).toString(16).padStart(2,'0')).join('')}
 function glyph(x,y,rows,c,put){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')put(x+i,y+j,1,1,c)})}
 function sgn(x,y,w,h){bx(x,y,w,h,'#fff');glyph(x+((w-5)>>1),y+((h-4)>>1),HEART5,'#ff5c7a',pr)}
 function gtr(gx,gy){for(let i=0;i<6;i++)pr(gx+6+i,gy-1-i,4,3,CO);pr(gx-1,gy-1,8,7,CO);pr(gx,gy,6,5,'#e08a2e');pr(gx,gy,2,4,'#f0a64a');pr(gx+2,gy+2,2,1,'#5a3a1a');pr(gx+1,gy+4,4,1,'#c9741f');
