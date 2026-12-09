@@ -475,7 +475,7 @@ function headS(M,closed,ho){const KG=kigOf(M),hc=KG?KG[1]:(HAIRC[M.hairC]||HAIRC
   if(s==='bob'){pr(x+1,y+4,2,7,hc);pr(x+10,y+4,2,7,hc)}
   if(s==='bun')bx(x+3,y-3,4,3,hc);
   if(s==='twinbun'){bx(x+1,y-2,3,3,hc);bx(x+8,y-2,3,3,hc)}
-  if(s==='mohawk'){pr(x+1,y+2,3,3,SKN);pr(x+9,y+2,2,2,SKN);bx(x+4,y-3,4,4,hc)}
+  if(s==='mohawk'){pr(x+1,y+2,3,3,shade(hc,.8));pr(x+9,y+2,2,2,shade(hc,.8));bx(x+4,y-3,4,4,hc)}
   if(s==='hime'){pr(x+1,y+5,2,6,hc);pr(x+3,y+4,8,1,hc);bx(x+10,y+5,2,5,hc)}
   if(s==='bangs'){pr(x+3,y+4,9,1,hc);pr(x+1,y+5,2,4,hc)}
   if(s==='spiky')for(const a of[2,5,8]){bx(x+a,y-2,2,2,hc);pr(x+a,y,2,1,hc)}
@@ -719,7 +719,7 @@ function headFB(M,closed,ho,back,music){const KG=kigOf(M),hc=KG?KG[1]:(HAIRC[M.h
   if(s==='curtain'&&!back){pr(x+2,y+4,3,1,hc);pr(x+8,y+4,3,1,hc);pr(x+2,y+5,1,2,hc);pr(x+10,y+5,1,2,hc);pr(x+6,y+1,1,3,dk)}
   if(s==='bowl'){if(back)pr(x+1,y+8,11,1,dk);else{pr(x+2,y+4,9,2,hc);pr(x+1,y+5,1,3,hc);pr(x+11,y+5,1,3,hc);pr(x+4,y+2,5,1,shade(hc,1.3))}}
   if(s==='twinbun'){bx(x+1,y-2,3,3,hc);bx(x+9,y-2,3,3,hc)}
-  if(s==='mohawk'){pr(x+1,y+2,3,2,SKN);pr(x+9,y+2,3,2,SKN);bx(x+5,y-3,3,4,hc)}
+  if(s==='mohawk'){pr(x+1,y+2,3,2,shade(hc,.8));pr(x+9,y+2,3,2,shade(hc,.8));bx(x+5,y-3,3,4,hc)}
   if(s==='bun')bx(x+5,y-3,3,3,hc);
   if(s==='spiky')for(const a of[2,5,8])bx(x+a,y-2,2,2,hc),pr(x+a,y,2,1,hc);
   if(s==='curly')for(const[a,b]of[[-1,3],[-1,6],[13,3],[13,6],[2,-1],[6,-1],[10,-1]])pr(x+a,y+b,1,2,CO);
